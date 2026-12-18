@@ -1,0 +1,1661 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Car Inspection</title>
+<meta name="description" content="Vehicle inspection checklist with notes, photos, recommendations and a printable report.">
+<meta name="theme-color" content="#1D2731">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1D2731; --ink-2:#3A4752; --muted:#5B6873; --line:#D3D9DE; --line-2:#E4E8EB;
+  --paper:#ECEFF1; --card:#FFFFFF;
+  --hi:#F2B705; --plate:#F5C400;
+  --ok:#1E7F4F; --ok-bg:#E2F1E8;
+  --att:#8A5A00; --att-bg:#FFF3CC;
+  --fail:#B8342A; --fail-bg:#FBE4E1;
+  --na:#66727C; --na-bg:#EDF0F2;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+h1,h2,h3,h4{font-family:'Barlow Condensed','Barlow',system-ui,sans-serif;font-weight:700;line-height:1.15;margin:0 0 .5rem}
+h1{font-size:2rem}h2{font-size:1.4rem}h3{font-size:1.15rem;margin-top:1.25rem}h4{font-size:1.05rem}
+p{margin:0 0 .5rem}
+a{color:#1F5C8F}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 5px var(--hi)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Header */
+.top{position:sticky;top:0;z-index:30;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:700 1.2rem/1 'Barlow Condensed',sans-serif;min-width:0}
+.brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mark{width:30px;height:30px;flex:none}
+.top nav{display:flex;gap:2px;flex:none}
+.top nav a{color:#C5CED6;text-decoration:none;font-weight:600;padding:8px 10px;border-radius:6px}
+.top nav a[aria-current="page"]{color:#fff;background:rgba(255,255,255,.14)}
+@media (max-width:420px){.top{padding-left:12px;padding-right:12px}.top nav a{padding:8px 7px;font-size:.95rem}.brand{font-size:1.1rem;gap:8px}}
+main{max-width:780px;margin:0 auto;padding:16px 16px 80px;outline:none}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border:0;border-radius:8px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none;cursor:pointer}
+.btn:hover{background:#2C3B47}
+.btn-wa{background:#167D4A}.btn-wa:hover{background:#12693E}
+.btn-sm{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-weight:600;cursor:pointer;text-decoration:none;color:var(--ink)}
+.btn-sm:hover{border-color:var(--ink-2)}
+.btn-del{color:var(--fail)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Panels and forms */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
+.f label,.lbl{display:block;font-weight:600;font-size:.9rem;margin-bottom:4px;color:var(--ink-2)}
+input[type=text],input[type=tel],input[type=email],input[type=number],input[type=date],input[type=search],select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
+textarea{min-height:0;resize:vertical;line-height:1.45}
+input:focus,select:focus,textarea:focus{border-color:var(--ink)}
+.upper{text-transform:uppercase}
+.row{display:flex;gap:8px}.row input{flex:1}.row select{width:auto;flex:none}
+.hint{color:var(--muted);font-size:.9rem;margin-top:8px}
+.empty{color:var(--muted)}
+.next{display:flex;justify-content:flex-end;margin-top:18px}
+
+/* Inspection header and steps */
+.ins-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.ins-head .car{font:700 1.35rem/1.1 'Barlow Condensed',sans-serif}
+.ins-head .ref{color:var(--muted);font-size:.85rem;margin:0}
+.save{margin-left:auto;font-size:.85rem;color:var(--muted)}
+.steps{position:sticky;top:var(--hdr,56px);z-index:20;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--paper);padding:6px 0 10px;margin-bottom:6px}
+.steps a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:8px;text-decoration:none;color:var(--ink-2);font-weight:600;background:#fff;border:1px solid var(--line);font-size:.95rem}
+.steps a b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line-2);font-size:.8rem}
+.steps a[aria-current="step"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.steps a[aria-current="step"] b{background:var(--hi);color:var(--ink)}
+@media (max-width:420px){.steps a{font-size:.85rem;gap:4px}.steps a b{display:none}}
+
+/* Plate */
+.plate{display:inline-block;background:var(--plate);color:#111;border:2px solid #111;border-radius:4px;padding:1px 9px;font:700 1.1rem/1.3 'Barlow Condensed',sans-serif;letter-spacing:.06em;white-space:nowrap}
+.plate.none{background:#fff;color:var(--muted);border-style:dashed;letter-spacing:0;font-weight:600}
+
+/* Checklist */
+.progress-wrap{margin:4px 0 10px}
+.progress{height:10px;border-radius:5px;background:#fff;border:1px solid var(--line);overflow:hidden}
+.progress span{display:block;height:100%;background:var(--ink);transition:width .2s}
+.progress-wrap p{margin:6px 0 0;font-weight:600;font-size:.9rem}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+.sec>summary{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;list-style:none}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:rotate(45deg);margin-left:4px;flex:none;transition:transform .15s}
+.sec[open]>summary::after{transform:rotate(-135deg)}
+.sec-title{font:700 1.2rem/1.2 'Barlow Condensed',sans-serif;flex:1}
+.sec-meta{display:flex;gap:6px;align-items:center;font-size:.85rem;color:var(--muted);font-weight:600}
+.items{display:grid;gap:8px;padding:0 10px 10px}
+.sec-foot{padding:0 10px 12px}
+.item{background:#fff;border:1px solid var(--line);border-left:5px solid var(--line);border-radius:8px;padding:12px}
+.item.is-ok{border-left-color:var(--ok)}.item.is-att{border-left-color:var(--hi)}.item.is-fail{border-left-color:var(--fail)}.item.is-na{border-left-color:var(--na)}
+.item-top{display:flex;gap:10px;align-items:flex-start}
+.item-text{flex:1;min-width:0}
+.item-label{font-weight:600;margin:0}
+.item-hint{color:var(--muted);font-size:.88rem;margin:2px 0 0}
+.key{display:inline-block;margin-left:8px;font-size:.75rem;font-weight:700;color:var(--fail);border:1px solid currentColor;border-radius:4px;padding:0 5px;vertical-align:2px}
+.note-btn{flex:none;min-height:36px;padding:0 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-weight:600;font-size:.85rem;cursor:pointer}
+.note-btn.has{border-color:var(--ink-2);background:var(--na-bg)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.st{min-height:46px;border:1.5px solid var(--line);background:#fff;border-radius:8px;font-weight:600;font-size:.92rem;color:var(--ink-2);cursor:pointer;padding:0 2px}
+.st:hover{border-color:var(--ink-2)}
+.st-ok[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.st-att[aria-pressed="true"]{background:var(--hi);border-color:#C99700;color:var(--ink)}
+.st-fail[aria-pressed="true"]{background:var(--fail);border-color:var(--fail);color:#fff}
+.st-na[aria-pressed="true"]{background:var(--na);border-color:var(--na);color:#fff}
+.note{margin-top:10px}
+
+/* Pills and badges */
+.pill{display:inline-block;font-size:.78rem;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.att{background:var(--att-bg);color:var(--att)}.pill.fail{background:var(--fail-bg);color:var(--fail)}.pill.na{background:var(--na-bg);color:var(--na)}.pill.none{background:#fff;color:var(--muted);border:1px dashed var(--line)}
+
+/* Photos */
+.photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.photos.busy{opacity:.55;pointer-events:none}
+.ph{position:relative;margin:0;width:84px;height:84px}
+.ph img{width:100%;height:100%;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.ph-del{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--ink);color:#fff;font-weight:700;cursor:pointer;line-height:1}
+.ph-add{display:grid;place-items:center;width:84px;height:84px;border:1.5px dashed var(--ink-2);border-radius:6px;font-weight:600;font-size:.85rem;text-align:center;cursor:pointer;background:#fff}
+.ph-add input{position:absolute;width:1px;height:1px;opacity:0}
+.ph-add:focus-within{outline:2px solid var(--ink);box-shadow:0 0 0 5px var(--hi)}
+
+/* Measurements and damage map */
+.meas{border:1px dashed #B9C3CB;border-radius:8px;padding:12px;background:#F7F9FA}
+.meas-title{font:700 1.1rem/1.2 'Barlow Condensed',sans-serif;margin:0 0 8px}
+.tgrid{display:grid;grid-template-columns:76px repeat(3,minmax(0,1fr));gap:6px;align-items:center}
+.tgrid .th{font-size:.78rem;font-weight:600;color:var(--muted);line-height:1.2}
+.tgrid .tw{font-weight:600;font-size:.88rem;line-height:1.2}
+.tgrid input,.mgrid input{min-height:42px;padding:6px 8px;text-align:center}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.mgrid label,.mrow label{display:block;font-size:.85rem;font-weight:600;color:var(--ink-2)}
+.mgrid input,.mrow input{margin-top:4px}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.sugg{margin:8px 0 0;font-size:.86rem;color:var(--ink-2);background:var(--na-bg);border-radius:6px;padding:6px 10px}
+.link-btn{border:0;background:none;color:#1F5C8F;font-weight:700;text-decoration:underline;cursor:pointer;padding:0;min-height:0}
+.dmg{display:grid;grid-template-columns:minmax(0,230px) 1fr;gap:16px;align-items:start}
+.dmg-map{width:100%;max-width:230px;margin:0 auto}
+@media (max-width:560px){.dmg{grid-template-columns:1fr}}
+.car-svg{width:100%;height:auto;display:block}
+.car-svg[data-map]{cursor:crosshair;touch-action:manipulation}
+.car-svg .lbl{font:600 10px 'Barlow',sans-serif;fill:#5B6873}
+.dmg-row{display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line-2);padding:8px 0}
+.dnum{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:700;font-size:.85rem}
+.dmg-fields{flex:1;display:grid;gap:6px;min-width:0}
+.dzone{margin:0;font-weight:600;font-size:.9rem}
+.dmg-fields select,.dmg-fields input{min-height:40px;padding:6px 10px}
+.r-dmg{display:grid;grid-template-columns:190px 1fr;gap:18px;align-items:start;break-inside:avoid}
+@media (max-width:600px){.r-dmg{grid-template-columns:1fr}.r-dmg .car-svg{max-width:190px;margin:0 auto}}
+
+.fluid{margin-top:10px}
+.fluid .lbl{font-weight:600;font-size:.88rem;color:var(--ink-2);margin:0 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px 0 8px;border:1.5px solid var(--line);border-radius:999px;background:#fff;font-weight:600;font-size:.86rem;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--ink-2)}
+.chip[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.sw{display:inline-block;width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.25);flex:none;vertical-align:-4px}
+.chip[aria-pressed="true"] .sw{border-color:#fff}
+.chip-ok[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
+.chip-bad[aria-pressed="true"]{background:var(--fail);border-color:var(--fail)}
+.chip-att[aria-pressed="true"]{background:var(--hi);border-color:#C99700;color:var(--ink)}
+
+.after{display:grid;gap:2px}
+.after-item{align-items:flex-start;font-weight:500;padding:6px 0;border-bottom:1px solid var(--line-2);min-height:0}
+.after-item input{margin-top:3px;flex:none}
+.r-steps{margin:0;padding-left:30px;font-size:.92rem}
+.r-steps li{padding:3px 0}
+
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.shot{position:relative;margin:0;aspect-ratio:4/3;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.shot figcaption{position:absolute;left:0;right:0;bottom:0;background:rgba(29,39,49,.78);color:#fff;font-size:.8rem;font-weight:600;padding:3px 8px}
+.shot .ph-del{top:6px;right:6px}
+.shot-empty{display:grid;place-content:center;text-align:center;gap:2px;border:1.5px dashed var(--ink-2);cursor:pointer}
+.shot-empty input{position:absolute;width:1px;height:1px;opacity:0}
+.shot-empty span{font-weight:700}.shot-empty small{color:var(--muted)}
+.shot-empty:focus-within{outline:2px solid var(--ink);box-shadow:0 0 0 5px var(--hi)}
+.offer-box{margin-top:12px;background:var(--na-bg);border-radius:8px;padding:12px 14px}
+.offer-box p{margin:0 0 4px}.offer-box .offer{font-size:1.15rem}
+.warn{color:var(--fail);font-weight:600}
+.r-offer{font-size:1.05rem}.r-offer dd{font-weight:700}
+.sigpad{border:1.5px solid var(--line);border-radius:8px;background:#fff}
+.sigpad canvas{display:block;width:100%;height:150px;touch-action:none;cursor:crosshair;border-bottom:1px dashed var(--line)}
+.sig-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 8px}
+.logo-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.logo-prev{max-height:60px;max-width:180px;object-fit:contain;border:1px solid var(--line);border-radius:6px;padding:4px;background:#fff}
+.file-btn{position:relative;cursor:pointer}.file-btn input{position:absolute;width:1px;height:1px;opacity:0}
+.file-btn:focus-within{outline:2px solid var(--ink);box-shadow:0 0 0 5px var(--hi)}
+.report.as-pdf{border:0;border-radius:0;padding:0;font-size:13px}
+.as-pdf .r-head{flex-direction:row}.as-pdf .r-meta{text-align:right}
+.as-pdf .r-dl{grid-template-columns:1fr 1fr}.as-pdf .r-checks{columns:2}
+.as-pdf .r-result{grid-template-columns:auto 1fr}.as-pdf .r-photos{grid-template-columns:repeat(3,1fr)}
+.as-pdf .sign{grid-template-columns:1fr 1fr}.as-pdf .r-dmg{grid-template-columns:170px 1fr}.as-pdf .r-dmg .car-svg{max-width:170px;margin:0}
+.r-logo{display:block;max-height:56px;max-width:180px;object-fit:contain;margin-bottom:6px}
+.r-photos figure{margin:0}.r-photos figcaption{font-size:.8rem;color:var(--muted);margin-top:2px}
+.lbl{display:block;font-weight:600;font-size:.9rem;margin:0 0 4px;color:var(--ink-2)}
+
+/* Findings */
+.verdict{border-radius:8px;padding:14px 16px;margin-bottom:12px;border-left:6px solid currentColor}
+.verdict.v-good{background:var(--ok-bg);color:var(--ok)}.verdict.v-repairs{background:var(--att-bg);color:#7A5100}.verdict.v-avoid{background:var(--fail-bg);color:var(--fail)}
+.v-label{font:700 1.5rem/1.1 'Barlow Condensed',sans-serif;margin-bottom:4px}
+.v-text,.v-counts{color:var(--ink);margin:0}.v-counts{color:var(--ink-2);font-size:.9rem;margin-top:4px}
+.recs{display:grid;gap:10px}
+.rec{border:1px solid var(--line);border-left:5px solid var(--hi);border-radius:8px;padding:12px}
+.rec.is-fail{border-left-color:var(--fail)}.rec.is-extra{border-left-color:var(--ink-2)}
+.rec-item{font-weight:600;margin-bottom:4px}
+.rec-note{color:var(--ink-2);font-size:.9rem;background:var(--na-bg);border-radius:6px;padding:6px 10px}
+.rec label{display:block;font-weight:600;font-size:.88rem;color:var(--ink-2);margin-top:8px}
+.rec label textarea,.rec label select,.rec label input{margin-top:4px;font-weight:400;color:var(--ink)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.rec-foot{display:flex;justify-content:flex-end;margin-top:8px}
+.total{margin-top:14px;font-size:1.05rem}
+
+/* Report */
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.check{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.92rem;min-height:40px;cursor:pointer}
+.check input{width:20px;height:20px}
+.report{background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px;font-size:15px}
+.r-head{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid var(--ink);padding-bottom:12px;margin-bottom:16px}
+.r-biz p,.r-meta p{margin:0;font-size:.9rem;color:var(--ink-2)}
+.r-bizname{font:700 1.5rem/1.1 'Barlow Condensed',sans-serif!important;color:var(--ink)!important;margin-bottom:4px!important}
+.r-meta{text-align:right}
+.r-title{font:700 1.25rem/1.1 'Barlow Condensed',sans-serif!important;color:var(--ink)!important;margin-bottom:4px!important}
+.r-car{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.r-carname{font:700 1.4rem/1.1 'Barlow Condensed',sans-serif;margin:0}
+.r-dl{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin:0}
+.r-dl div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line-2);padding:5px 0;font-size:.9rem}
+.r-dl dt{color:var(--muted)}.r-dl dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.r-result{display:grid;grid-template-columns:auto 1fr;gap:16px 20px;align-items:center;margin:20px 0;padding:16px;border:1px solid var(--line);border-radius:8px}
+.stamp{display:inline-block;justify-self:start;align-self:center;border:3px solid currentColor;border-radius:6px;padding:8px 14px;font:700 1.5rem/1 'Barlow Condensed',sans-serif;transform:rotate(-2deg);white-space:nowrap}
+.stamp.v-good{color:var(--ok)}.stamp.v-repairs{color:#946100}.stamp.v-avoid{color:var(--fail)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line-2);margin:8px 0 6px}
+.bar span{display:block;height:100%}
+.bar .b-ok{background:var(--ok)}.bar .b-att{background:var(--hi)}.bar .b-fail{background:var(--fail)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.88rem;color:var(--ink-2);margin:0}
+.report h3{border-bottom:1px solid var(--line);padding-bottom:4px}
+.r-table{width:100%;border-collapse:collapse;font-size:.92rem}
+.r-table th{text-align:left;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:6px 8px 6px 0}
+.r-table td{border-bottom:1px solid var(--line-2);padding:7px 8px 7px 0;vertical-align:top}
+.r-table .num{text-align:right;white-space:nowrap;padding-right:0}
+.r-table tfoot td{font-weight:700;border-bottom:0}
+.r-checks{columns:2;column-gap:28px}
+.r-sec{break-inside:avoid;margin-bottom:14px}
+.r-sec h4{margin:0 0 4px}
+.r-row{border-bottom:1px solid var(--line-2);padding:4px 0;font-size:.88rem}
+.r-row-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.r-row-top .pill{flex:none}
+.r-row .r-note{color:var(--ink-2);margin:2px 0 0}
+.r-thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.r-thumbs img{width:110px;height:82px;object-fit:cover;border-radius:4px;border:1px solid var(--line)}
+.r-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.r-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;border:1px solid var(--line)}
+.r-notes{white-space:pre-wrap}
+.r-foot{margin-top:24px;padding-top:12px;border-top:1px solid var(--line);font-size:.82rem;color:var(--muted)}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px;color:var(--ink-2)}
+.sign>div{display:flex;flex-direction:column;justify-content:flex-end;min-height:64px}
+.sign .sig-img{height:56px;width:auto;max-width:100%;object-fit:contain;align-self:flex-start}
+.sign .sig-line{display:block;border-top:1px solid var(--ink-2);padding-top:4px}
+@media (max-width:600px){
+  .report{padding:16px}
+  .r-head{flex-direction:column}.r-meta{text-align:left}
+  .r-dl{grid-template-columns:1fr}
+  .r-checks{columns:1}
+  .r-result{grid-template-columns:1fr}
+  .r-photos{grid-template-columns:repeat(2,1fr)}
+  .sign{grid-template-columns:1fr}
+}
+
+/* History */
+.home-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.home-head h1{margin:0}
+#search{margin-bottom:12px}
+#hist{display:grid;gap:10px;margin-bottom:18px}
+.hcard{display:flex;align-items:stretch;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.hlink{flex:1;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:12px 14px;text-decoration:none;color:var(--ink);min-width:0}
+.hlink .plate{grid-row:span 2;align-self:center}
+.hname{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hmeta{color:var(--muted);font-size:.88rem}
+.hstat{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.88rem;color:var(--ink-2);margin-top:4px}
+.vtag{font-weight:700;font-size:.8rem;padding:1px 8px;border-radius:999px}
+.vtag.v-good{background:var(--ok-bg);color:var(--ok)}.vtag.v-repairs{background:var(--att-bg);color:#7A5100}.vtag.v-avoid{background:var(--fail-bg);color:var(--fail)}
+.hdel{flex:none;border:0;border-left:1px solid var(--line);background:#fff;color:var(--fail);font-weight:600;padding:0 14px;cursor:pointer}
+.empty-state{background:#fff;border:1.5px dashed var(--line);border-radius:10px;padding:24px;text-align:center}
+.banner{background:var(--att-bg);border:1px solid #E5C25A;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:.92rem}
+
+/* Toast */
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:calc(100% - 32px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Print */
+@media print{
+  @page{size:A4;margin:12mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff}
+  .top,.steps,.ins-head,.actions,#toast,.no-print{display:none!important}
+  main{padding:0;max-width:none}
+  .report{border:0;padding:0;font-size:11pt}
+  .r-sec,.r-result,.r-table tr,.r-photos img{break-inside:avoid}
+  .report h3,.r-sec h4{break-after:avoid}
+  a{color:inherit;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#F2B705"/><circle cx="16" cy="16" r="9" fill="none" stroke="#1D2731" stroke-width="3"/><circle cx="16" cy="16" r="3" fill="#1D2731"/><path d="M16 7v4M16 21v4M7 16h4M21 16h4" stroke="#1D2731" stroke-width="2.4"/></svg>
+    <span id="brandName">Car Inspection</span>
+  </a>
+  <nav aria-label="Main">
+    <a href="#/" data-nav="home">Inspections</a>
+    <a href="#/settings" data-nav="settings">Settings</a>
+  </nav>
+</header>
+<main id="app" tabindex="-1"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="restoreFile" accept="application/json,.json" hidden>
+<datalist id="makes"></datalist>
+
+<script>
+'use strict';
+/* ---------- Reference data ---------- */
+const FUELS=[['petrol','Petrol'],['diesel','Diesel'],['hybrid','Hybrid'],['plugin','Plug-in hybrid'],['electric','Electric']];
+const TRANS=[['automatic','Automatic'],['manual','Manual'],['cvt','CVT'],['dct','Dual-clutch (DCT)']];
+const DRIVES=[['2wd','2WD'],['4wd','4WD with low range'],['awd','AWD']];
+const BODIES=[['car','Car or SUV'],['pickup','Pickup'],['van','Van or minibus'],['truck','Truck or lorry']];
+const PURPOSES=['Pre-purchase inspection','Routine check','After-repair check','Insurance or valuation','New import arrival check'];
+const MAKES=['Toyota','Nissan','Mazda','Subaru','Honda','Mitsubishi','Isuzu','Suzuki','Daihatsu','Lexus','Mercedes-Benz','BMW','Audi','Volkswagen','Land Rover','Range Rover','Jaguar','Porsche','Volvo','Ford','Chevrolet','Jeep','Dodge','Chrysler','Cadillac','Hyundai','Kia','Peugeot','Renault','Citroën','Opel','Skoda','SEAT','Fiat','Alfa Romeo','Mini','Infiniti','Acura','Tata','Mahindra','Ashok Leyland','BYD','Chery','Geely','Great Wall','Haval','JAC','MG','Changan','Foton','Proton','Tesla','Hino','Scania','MAN','DAF','Iveco','UD Trucks','FAW','Sinotruk'];
+const STATUS={ok:'OK',att:'Attention',fail:'Fail',na:'N/A'};
+const WHEELS=[['fl','Front left'],['fr','Front right'],['rl','Rear left'],['rr','Rear right'],['sp','Spare']];
+const FLUIDS={
+  oil:{label:'Engine oil',opts:[['amber','Golden or amber','#D9A441'],['brown','Brown','#8B5A2B'],['black','Black','#1E1A17'],['milky','Milky or creamy','#D8CBB0'],['gritty','Gritty or metal flakes','#6E6A63'],['fuel','Thin, smells of fuel','#C2A866']]},
+  atf:{label:'Gearbox fluid',opts:[['red','Bright red or pink','#C8102E'],['clean','Clean (non-red fluid)','#8DB7C9'],['lightbrown','Light brown or dull red','#9E3B2B'],['dark','Dark brown or black','#3B2420'],['burnt','Smells burnt','#5A3A2A'],['milky','Milky pink','#E8B4B8']]},
+  coolant:{label:'Coolant',opts:[['clean','Clean and bright','#2DB36A'],['rusty','Rusty or brown','#8A4B2A'],['oily','Oily film or sludge','#5C5A3A'],['milky','Milky','#D9D2C3']]},
+  brake:{label:'Brake fluid',opts:[['clear','Clear to light amber','#E8C878'],['amber','Dark amber','#A86B1E'],['black','Dark brown or black','#3A2A1A']]}
+};
+/* key, label, has left and right, safety light */
+const LIGHTS=[['dip','Headlights, dipped',1,1],['main','Headlights, main beam',1,1],['side','Front parking or daytime lights',1,0],['ind_f','Indicators, front',1,1],['ind_s','Side repeaters (wings or mirrors)',1,1],['ind_r','Indicators, rear',1,1],['hazard','Hazard lights',0,1],['tail','Tail lights',1,1],['brake','Brake lights',1,1],['brake_c','High-level brake light',0,1],['reverse','Reverse lights',1,0],['plate','Number plate light',0,0],['fog_f','Front fog lights',1,0],['fog_r','Rear fog light',0,0],['dash','Dashboard and switch lighting',0,0],['cabin','Interior lights',0,0]];
+const LIGHT_OPTS={pair:[['ok','Works'],['left','Left out'],['right','Right out'],['both','Both out'],['na','Not fitted']],single:[['ok','Works'],['out','Not working'],['na','Not fitted']]};
+/* Working checks: rows are [key, label, [[value, label, rating]]] */
+const CTRL=[
+ {id:'acg',title:'AC and heating',item:'ac',tip:'Run the AC for 5 minutes with the engine running. Air from the centre vent should feel clearly cold.',rows:[
+  ['ac_cold','AC blows cold',[['ok','Cold','ok'],['weak','Only cool','att'],['bad','Not cold','fail']]],
+  ['ac_fan','Fan works at every speed',[['ok','All speeds','ok'],['some','Some speeds missing','att'],['bad','Not working','fail']]],
+  ['ac_vents','Air comes out of every vent setting (face, feet, screen)',[['ok','Works','ok'],['bad','Not working','att']]],
+  ['ac_comp','Compressor cuts in quietly',[['ok','Works','ok'],['noisy','Noisy','att'],['bad','Not engaging','fail']]],
+  ['ac_smell','Air from the vents smells fresh',[['ok','Fresh','ok'],['musty','Musty smell','att']]],
+  ['heater','Heater blows hot',[['ok','Works','ok'],['bad','Not working','att']]],
+  ['ac_rear','Rear AC',[['ok','Works','ok'],['bad','Not working','att'],['na','Not fitted','na']]]
+ ]},
+ {id:'wiperg',title:'Wipers, washers and horn',item:'horn_wipers',tip:'Wet the screen first: running wipers on a dry screen scratches the glass and hides smearing.',rows:[
+  ['wipe_front','Front wipers (slow, fast, intermittent)',[['ok','All speeds','ok'],['some','Some speeds missing','att'],['bad','Not working','fail']]],
+  ['wipe_park','Wipers stop in the parked position',[['ok','Works','ok'],['bad','Stop mid-screen','att']]],
+  ['blades','Wiper blades clear without smearing',[['ok','Clear','ok'],['smear','Smearing or juddering','att']]],
+  ['washer_f','Front washers spray onto the screen',[['ok','Works','ok'],['weak','Weak','att'],['bad','Not working','fail']]],
+  ['wipe_rear','Rear wiper',[['ok','Works','ok'],['bad','Not working','att'],['na','Not fitted','na']]],
+  ['washer_r','Rear washer',[['ok','Works','ok'],['bad','Not working','att'],['na','Not fitted','na']]],
+  ['horn','Horn',[['ok','Works','ok'],['bad','Not working','fail']]]
+ ]}
+];
+const AUCTION_GRADES=[['','Not recorded'],['s','S or 6 (as new)'],['5','5'],['4.5','4.5'],['4','4'],['3.5','3.5'],['3','3'],['2','2'],['1','1'],['r','R or RA (accident repaired)'],['0','0 or *** (sold damaged or as is)']];
+const INTERIOR_GRADES=[['','Not recorded'],['a','A'],['b','B'],['c','C'],['d','D'],['e','E']];
+const SHOTS=[['front','Front'],['rear','Rear'],['left','Left side'],['right','Right side'],['odo','Odometer'],['vin','Chassis plate'],['engine','Engine bay'],['dash','Dashboard, engine running']];
+const PAY=[['unpaid','Not paid yet'],['mpesa','Paid by M-Pesa'],['cash','Paid in cash'],['bank','Paid by bank transfer']];
+const DMG={dent:['Dent','#1F5C8F'],scratch:['Scratch','#7A4BB0'],rust:['Rust','#8A5A00'],crack:['Crack or chip','#B8342A'],paint:['Repainted','#167D4A'],other:['Other','#3A4752']};
+const PRIORITY={urgent:'Fix now',soon:'Fix soon',monitor:'Monitor'};
+const VERDICTS={
+  good:{label:'Good condition',buy:'Fine to buy at the agreed price.',other:'No major work needed. Continue with routine servicing.'},
+  repairs:{label:'Needs repairs',buy:'Buy only after the repairs are done, or lower the price by the repair cost.',other:'Book the repairs listed below.'},
+  avoid:{label:'Serious problems',buy:'Not recommended to buy.',other:'Fix the urgent items before the car is used.'}
+};
+
+/* Checklist. crit: a fail is serious. safe: a fail is a safety issue (fix now).
+   ice: engine-only (hidden for electric). fuel/trans/drive: only for those types. */
+const SECTIONS=[
+{id:'docs',t:'Documents and history',items:[
+ {id:'vin_match',t:'Chassis number matches logbook',h:'Compare the chassis (VIN) plate and the number stamped on the body with the logbook.',crit:1,fix:'Do not proceed until the chassis number matches the logbook and NTSA records.',watch:'Confirm the chassis number with an official NTSA search.'},
+ {id:'engine_no',t:'Engine number matches logbook',fix:'Confirm any engine change is recorded with NTSA before buying.',watch:'Check the engine number against the logbook.'},
+ {id:'colour_match',t:'Colour matches the logbook',h:'NTSA checks the colour against its records during inspection.',fix:'Have the colour change recorded with NTSA before buying, and ask why the car was repainted.',watch:'Ask when and why the car was repainted.'},
+ {id:'ntsa',t:'NTSA search: correct owner, no loan on the logbook',h:'The seller should be the registered owner, with no bank or financier interest.',crit:1,fix:'Do not pay until ownership is confirmed and any loan interest is cleared.',watch:'Run an official NTSA search before paying.'},
+ {id:'plates',t:'Number plates match and are secure',fix:'Correct or replace the number plates and confirm the registration.',watch:'Refit the loose plates.'},
+ {id:'mileage',t:'Mileage fits the wear and the records',h:'Compare pedal, seat and steering wheel wear with the odometer and any service stickers.',crit:1,fix:'Mileage looks altered. Treat it as unknown, and walk away or renegotiate heavily.',watch:'Ask for service records to confirm the mileage.'},
+ {id:'auction',t:'Japanese auction sheet matches the car (imports)',h:'Ask for the auction sheet, or look it up online with the chassis number. Mark N/A for cars not imported from Japan.',fix:'The auction sheet does not match the car: walk away or renegotiate heavily.',watch:'Ask the seller to explain the differences from the auction sheet.'},
+ {id:'service',t:'Service records available',fix:'Budget for a full service now: oil, filters, spark plugs and fluids.',watch:'Ask for receipts for the last service.'},
+ {id:'owners',t:'Ownership history makes sense',h:'Ask how many owners it has had, how long the seller has owned it and why they are selling.',fix:'Be cautious: many owners in a short time or an unclear story can hide problems.',watch:'Get the ownership details in writing.'},
+ {id:'import_docs',t:'Import documents (recent imports)',h:'A recently imported car should come with its import inspection (roadworthiness) certificate and customs entry. Mark N/A for cars with a long local history.',fix:'Do not buy until the seller provides the import inspection and customs documents.',watch:'Ask for copies of the import documents.'},
+ {id:'keys',t:'Spare key and remote available',fix:'Budget for a replacement key and programming.',watch:'Confirm every key and remote works.'},
+ {id:'insurance',t:'Insurance and any required inspection are valid',fix:'Renew the insurance (and inspection, if required) before the car is used.',watch:'Note the expiry dates.'}
+]},
+{id:'body',t:'Body and exterior',items:[
+ {id:'paint',t:'Paint even, no mismatched panels',h:'Look along each panel in daylight. Check rubbers and trims for overspray.',fix:'Ask about accident history and get a body shop quote for the poor repairs.',watch:'Note the resprayed panels and ask why they were painted.'},
+ {id:'gaps',t:'Panel gaps even',h:'Uneven gaps around doors, bonnet and boot often mean accident repairs.',fix:'Check the chassis and crash members closely for accident damage.',watch:'Look for signs of accident repair around this area.'},
+ {id:'filler',t:'No thick body filler',h:'A small magnet will not stick to filler. Try the lower doors, wings and wheel arches.',fix:'Ask about the accident repair and check the frame closely nearby.',watch:'Note the filled panel and ask how it was damaged.'},
+ {id:'dents',t:'Dents and scratches',fix:'Get a quote for panel beating and paint.',watch:'Minor marks only; repair if the customer wants.'},
+ {id:'rust',t:'Rust on body panels',h:'Check wheel arches, sills, door bottoms and the boot floor.',fix:'Cut out and repair the rusted metal before it spreads.',watch:'Treat the surface rust early.'},
+ {id:'boot_floor',t:'Boot floor and spare-wheel well (dry, no creases or rust)',h:'Lift the boot carpet. Water, rust or creased metal points to flooding or a rear-end crash.',fix:'Check the rear chassis closely, and find the leak or the crash damage.',watch:'Dry the boot floor and recheck the boot seals.'},
+ {id:'glass',t:'Windscreen and windows',h:'A crack in the driver\'s view is a safety issue.',safe:1,fix:'Replace the cracked windscreen or window.',watch:'Repair the small chips before they spread.'},
+ {id:'lenses',t:'Light lenses (no cracks, water or cloudiness)',fix:'Replace the cracked or water-filled lamps.',watch:'Restore the cloudy headlights for better night vision.'},
+ {id:'mirrors',t:'Mirrors',safe:1,fix:'Replace the broken mirror or mirror glass.',watch:'Fix the loose mirror glass or cover.'},
+ {id:'doors',t:'Doors, boot and bonnet open, close and latch',fix:'Repair the faulty hinges, latches or locks.',watch:'Lubricate the stiff hinges and latches.'},
+ {id:'sunroof',t:'Sunroof opens, closes and does not leak (if fitted)',fix:'Repair the sunroof mechanism and clear its drain tubes.',watch:'Clean the sunroof drains and seals.'}
+]},
+{id:'tyres',t:'Tyres and wheels',items:[
+ {id:'tread',t:'Tread depth on all four tyres',h:'Use a gauge. Plan replacement below about 3 mm.',safe:1,fix:'Replace the worn tyres before the car is driven far.',watch:'Plan to replace the tyres soon.'},
+ {id:'tyre_pressure',t:'Tyre pressures correct',h:'Compare with the sticker on the driver\'s door pillar or the owner\'s manual.',fix:'Set the tyre pressures and check the low tyre for a puncture or slow leak.',watch:'Set all tyres to the recommended pressure.'},
+ {id:'tyre_wear',t:'Tyres wear evenly',h:'Wear on one edge points to alignment or worn suspension.',fix:'Do a wheel alignment and check the steering and suspension parts.',watch:'Book a wheel alignment.'},
+ {id:'sidewall',t:'Sidewalls (no cuts, bulges or deep cracks)',safe:1,fix:'Replace any tyre with a bulge, cut or deep cracks now.',watch:'Watch the small cracks; replace the tyre if they grow.'},
+ {id:'tyre_age',t:'Tyre age',h:'The last 4 digits of the DOT code give the week and year made.',safe:1,fix:'Replace the old tyres (about 8 years or more), even if the tread looks fine.',watch:'Some tyres are over 6 years old: budget for replacement.'},
+ {id:'tyre_match',t:'Matching tyre sizes and brands on each axle',fix:'Fit matching tyres on each axle.',watch:'Match the tyres on each axle at the next change.'},
+ {id:'rims',t:'Rims (no bends or cracks)',safe:1,fix:'Repair or replace the bent or cracked rims.',watch:'Check the rim damage at the next tyre change.'},
+ {id:'wheel_nuts',t:'All wheel nuts present, locking-nut key available',safe:1,fix:'Replace the missing wheel nuts before the car is driven.',watch:'Find the locking wheel-nut key or buy a replacement.'},
+ {id:'spare',t:'Spare tyre, jack and wheel spanner',fix:'Get a usable spare tyre, jack and wheel spanner.',watch:'Check the spare tyre pressure and condition.'}
+]},
+{id:'bay',t:'Under the bonnet',items:[
+ {id:'oil',t:'Engine oil level and condition',h:'Milky or frothy oil can mean coolant is mixing with the oil. Grit on the dipstick means wear. Black oil is normal in diesels.',ice:1,fix:'Change the oil and filter. If the oil is milky, test for a head gasket leak before buying.',watch:'Top up and change the oil soon.'},
+ {id:'oil_cap',t:'Underside of the oil filler cap',h:'Creamy "mayonnaise" can mean a head gasket leak, or just short trips. Thick black sludge means oil changes were skipped.',ice:1,fix:'Have the head gasket tested, and treat heavy sludge as a sign of poor servicing.',watch:'Change the oil and recheck the cap after a long drive.'},
+ {id:'oil_leak',t:'No oil leaks',h:'Check the engine and the ground under it with the engine running.',ice:1,fix:'Find and repair the oil leak (often a gasket or seal).',watch:'Check the oil level weekly and fix the seep at the next service.'},
+ {id:'coolant',t:'Coolant level and colour',h:'Check with the engine cold. It should be clean, not rusty or oily.',fix:'Flush the cooling system and pressure-test it for leaks.',watch:'Top up with the correct coolant and watch the level.'},
+ {id:'exp_tank',t:'Coolant expansion tank (no cracks, no oil film)',fix:'Replace the cracked tank and have the cooling system pressure-tested.',watch:'Clean the tank and recheck the level after a drive.'},
+ {id:'brake_fluid',t:'Brake fluid level and colour',safe:1,fix:'Replace the brake fluid and check the brake system for leaks.',watch:'The brake fluid is dark: replace it at the next service.'},
+ {id:'fluids',t:'Power steering fluid',h:'Check level and colour where a reservoir is fitted. Mark N/A for electric steering.',fix:'Top up the fluid and fix the leak.',watch:'Change the power steering fluid at the next service.'},
+ {id:'battery',t:'12V battery and terminals',h:'About 12.4 to 12.7 V at rest. Look for corrosion and a secure clamp.',fix:'Replace the battery and clean the terminals.',watch:'Clean the terminals and retest the battery.'},
+ {id:'alternator',t:'Charging voltage normal with the car running',h:'About 13.5 to 14.8 V at the battery with the engine running (or the car in READY mode).',fix:'Test the alternator (or the DC-DC converter on hybrids and EVs) and its wiring: the battery is not charging properly.',watch:'Recheck the charging voltage with the lights and AC on.'},
+ {id:'radiator',t:'Radiator and cooling fan',fix:'Repair the radiator or fan before the engine overheats.',watch:'Clean the radiator fins and check that the fan works.'},
+ {id:'air_filter',t:'Air filter',h:'A filthy filter is a sign of neglect.',ice:1,fix:'Replace the air filter.',watch:'Replace the air filter at the next service.'},
+ {id:'wiring',t:'Wiring (no melted, taped, chafed or loose joints)',fix:'Have an auto electrician repair the wiring.',watch:'Have an auto electrician tidy the modified wiring.'},
+ {id:'bay_signs',t:'No signs of hidden problems',h:'A freshly steam-cleaned engine can hide leaks. Look for missing bolts, mismatched parts and rough repairs.',fix:'Ask what work was done and inspect the repaired areas closely.',watch:'Note the recent work and ask for receipts.'},
+ {id:'flood',t:'No signs of flood or fire damage',h:'Look for silt, rusty bolts under the dashboard and seats, and melted wiring.',crit:1,fix:'Not recommended: flood and fire damage cause lasting electrical faults.',watch:'Inspect the wiring and connectors closely before going further.'}
+]},
+{id:'run',t:'Engine condition',items:[
+ {id:'cold_arrival',t:'Engine cold when you arrive',h:'Feel the bonnet. A warm engine can hide starting problems, smoke and noises.',ice:1,fix:'Come back and inspect the car from a cold start.',watch:'Ask why the engine was warmed up before you arrived.'},
+ {id:'cold_start',t:'Starts easily from cold',ice:1,fix:'Diagnose the starting problem: battery, starter, fuel or ignition.',watch:'Test the battery and starter; the start was slow.'},
+ {id:'oil_light',t:'Oil pressure light goes off straight away',ice:1,crit:1,fix:'Do not drive the car: low oil pressure can destroy the engine. Have the oil pressure tested.',watch:'Check the oil level and grade, then recheck the light.'},
+ {id:'idle',t:'Smooth, steady idle',ice:1,fix:'Diagnose the rough idle: plugs, coils, injectors, vacuum leaks or sensors.',watch:'Clean the throttle body and recheck the idle.'},
+ {id:'noise',t:'No knocking, ticking or rattling',h:'A deep knock from the bottom of the engine is serious. Light ticking may be valve clearance.',ice:1,crit:1,fix:'Have the engine checked by a mechanic. A bottom-end knock can mean an engine rebuild.',watch:'Have the engine noise diagnosed.'},
+ {id:'timing',t:'Timing belt changed on time, or timing chain quiet',h:'Check the sticker or receipts against the maker\'s interval. A chain rattle for a few seconds on a cold start means wear.',ice:1,fix:'Replace the timing belt (or chain and tensioners) before the car is used much: a failure can wreck the engine.',watch:'Ask for proof of the last timing belt change.'},
+ {id:'smoke',t:'Exhaust smoke',h:'A puff on start-up is normal. Blue means burning oil, white that stays after warm-up means coolant, black means too much fuel.',ice:1,fix:'Find the cause of the smoke before buying: rings, valve seals, head gasket or injectors.',watch:'Recheck the exhaust when the engine is fully warm.'},
+ {id:'temp',t:'Temperature stays normal',h:'Let it idle until the fan comes on; the gauge should settle in the middle within about 10 minutes.',ice:1,crit:1,fix:'Do not use the car until the overheating is found and fixed.',watch:'Have the cooling system checked; the temperature rose above normal.'},
+ {id:'blowby',t:'No heavy fumes from the oil filler',h:'With the engine running, open the oil filler cap. Heavy fumes or puffing suggest worn rings.',ice:1,fix:'Do a compression test; heavy blow-by points to worn piston rings.',watch:'Do a compression test to confirm engine health.'},
+ {id:'restart',t:'Restarts easily when hot',ice:1,fix:'Diagnose the hot-start problem: sensors, starter or fuel pressure.',watch:'Recheck hot starting after a longer drive.'},
+ {id:'compression',t:'Compression even across cylinders (if tested)',h:'Readings within about 10% of each other are normal. Mark N/A if not tested.',ice:1,fix:'Find out why the low cylinder is weak (rings, valves or head gasket) before buying.',watch:'Repeat the test with a little oil in the weak cylinder.'},
+ {id:'emissions',t:'Emissions (if tested)',h:'Petrol: gas analyser readings. Diesel: smoke opacity test. Mark N/A if not tested.',ice:1,fix:'Fix the cause of the high emissions before an NTSA inspection.',watch:'Retest after a service and a long drive.'},
+ {id:'mods',t:'No poor modifications or tuning',h:'Look for tuning chips, straight-through exhausts, removed parts and loose wiring.',ice:1,fix:'Have the modifications reversed or priced in, and check for related damage.',watch:'Ask what was modified and by whom.'}
+]},
+{id:'petrol',t:'Petrol engine',items:[
+ {id:'misfire',t:'No misfire (spark plugs and ignition coils)',h:'A shaking idle, a stutter under load or a flashing engine light points to plugs or coils.',fuel:['petrol','hybrid','plugin'],fix:'Replace the faulty plugs or coils and rescan for misfire codes.',watch:'Replace the spark plugs at the next service.'},
+ {id:'cat',t:'Catalytic converter fitted and quiet',h:'Look under the car: they are often stolen or hollowed out. A rattle underneath or a rotten-egg smell means it is failing.',fuel:['petrol','hybrid','plugin'],fix:'Replace the missing or failed catalytic converter.',watch:'Rescan for catalyst codes, for example P0420.'},
+ {id:'pinking',t:'No pinking when accelerating uphill',h:'A light metallic rattle under load is early ignition, often from low-octane fuel or carbon build-up.',fuel:['petrol','hybrid','plugin'],fix:'Diagnose the pinking: knock sensor, carbon build-up or ignition timing.',watch:'Use the correct fuel grade and recheck.'},
+ {id:'vacuum',t:'No vacuum leaks (no hissing, steady idle)',fuel:['petrol','hybrid','plugin'],fix:'Find and replace the leaking vacuum hose or gasket.',watch:'Recheck the idle with the AC on.'},
+ {id:'throttle',t:'Idle stays steady with the AC and lights on',fuel:['petrol','hybrid','plugin'],fix:'Clean the throttle body and check the idle control.',watch:'Clean the throttle body at the next service.'},
+ {id:'petrol_fuel',t:'Fuel injectors and pump (no hesitation or flat spots)',fuel:['petrol','hybrid','plugin'],fix:'Test the injectors and the fuel pressure, and clean or replace the faulty parts.',watch:'Use a fuel-system cleaner and recheck.'}
+]},
+{id:'diesel',t:'Diesel engine',items:[
+ {id:'glow',t:'Starts quickly from cold, glow-plug light works',h:'Long cranking, white smoke and rough running when cold point to glow plugs.',fuel:['diesel'],fix:'Test and replace the faulty glow plugs or glow-plug relay.',watch:'Test the glow plugs at the next service.'},
+ {id:'injectors',t:'Injectors (no harsh knock, lumpy idle or haze)',h:'A lope at idle or a constant haze from the exhaust points to worn or leaking injectors.',fuel:['diesel'],fix:'Test the injectors and clean or replace them.',watch:'Have the injectors tested at the next service.'},
+ {id:'fuel_pump_d',t:'High-pressure fuel pump (no whine or pressure fault)',fuel:['diesel'],fix:'Have the pump and fuel pressure tested by a diesel specialist; a failing pump can damage the injectors.',watch:'Replace the fuel filter and rescan.'},
+ {id:'turbo',t:'Turbo (no whistle, smoke or oil in the pipes)',h:'Listen for a siren-like whine. Check for oil in the intake pipes and play in the turbo shaft.',fuel:['diesel'],fix:'Have the turbo inspected and check for oil in the intake pipes.',watch:'Monitor the turbo noise.'},
+ {id:'intercooler',t:'Intercooler and boost hoses (no oil, splits or loose clamps)',fuel:['diesel'],fix:'Replace the split boost hose and clean out the oil.',watch:'Tighten the clamps and recheck for oil.'},
+ {id:'egr_dpf',t:'EGR valve (no warnings or limp mode)',fuel:['diesel'],fix:'Clean or replace the EGR valve and cooler.',watch:'Do a long highway drive and rescan for EGR codes.'},
+ {id:'dpf',t:'DPF fitted and not blocked',h:'Check for a DPF warning and signs it was removed or switched off by a tuning chip. Mostly town driving blocks it.',fuel:['diesel'],fix:'Repair or replace the DPF; a removed DPF should be refitted.',watch:'Do a long highway drive to clean the DPF, then rescan.'},
+ {id:'adblue',t:'AdBlue (DEF) system working (if fitted)',h:'Newer diesels only. Check the level and that there are no warnings. Mark N/A if not fitted.',fuel:['diesel'],fix:'Repair the AdBlue system before the car goes into limp mode or refuses to start.',watch:'Top up the AdBlue.'},
+ {id:'water_sep',t:'Fuel filter and water separator (no water-in-fuel warning)',h:'Drain any water. Dirty or wet fuel damages injectors and pumps.',fuel:['diesel'],fix:'Drain the separator, replace the fuel filter and check the tank for water.',watch:'Replace the fuel filter at the next service.'},
+ {id:'smoke_load',t:'No heavy black smoke when accelerating hard',h:'A short puff is normal. Continuous black smoke means over-fuelling, a boost leak or a blocked air filter.',fuel:['diesel'],fix:'Diagnose the black smoke: injectors, turbo, boost leak or air filter.',watch:'Replace the air filter and recheck.'}
+]},
+{id:'hv',t:'Hybrid and electric system',items:[
+ {id:'hv_battery',t:'High-voltage battery health',h:'Check for hybrid or battery warnings. Get a battery health reading from a scan tool if possible.',fuel:['hybrid','plugin','electric'],crit:1,fix:'Get the high-voltage battery tested by a specialist; replacement is very costly.',watch:'Get a battery health report from a hybrid specialist.'},
+ {id:'ready',t:'Switches smoothly between engine and electric',fuel:['hybrid','plugin'],fix:'Have a hybrid specialist scan and test the system.',watch:'Have the hybrid system scanned.'},
+ {id:'hv_cooling',t:'Battery cooling fan and inverter coolant',h:'A dusty battery fan (often near the rear seat) makes the battery run hot.',fuel:['hybrid','plugin','electric'],fix:'Clean the battery cooling fan and service the inverter coolant.',watch:'Clean the battery fan and its filter.'},
+ {id:'charging',t:'Charging port and charging cable',fuel:['plugin','electric'],fix:'Repair the charging port or replace the cable.',watch:'Check the charging port cover and pins.'},
+ {id:'range',t:'Range fits the car\'s age',fuel:['electric'],fix:'Range is far below expected: get the battery tested before buying.',watch:'Range is a little low: ask for a battery health report.'}
+]},
+{id:'scan',t:'Diagnostic scan (OBD)',items:[
+ {id:'obd',t:'No stored fault codes',h:'Write every code in the note, for example P0420. Read them yourself rather than taking the seller\'s word.',fix:'Repair the faults behind the stored codes.',watch:'Look up each code and recheck after a drive.'},
+ {id:'pending_codes',t:'No pending codes',h:'Faults the computer has seen but not yet confirmed. They often show up after codes were cleared.',fix:'Diagnose the faults behind the pending codes.',watch:'Rescan after a drive to see if they become stored codes.'},
+ {id:'permanent_codes',t:'No permanent codes',h:'Permanent codes cannot be erased with a scanner, so they reveal faults hidden by clearing. Mark N/A if your scanner does not show them.',fix:'A fault was hidden by clearing the codes: diagnose it before buying.',watch:'Rescan after a few days of driving.'},
+ {id:'obd_cleared',t:'Fault codes not recently cleared',h:'Look for "distance since codes cleared" in live data. A small number means someone cleared codes just before the sale.',fix:'Codes were cleared very recently: ask why, and rescan after a few days of driving before paying.',watch:'Ask why the codes were cleared, and rescan after more driving.'},
+ {id:'readiness',t:'Readiness monitors complete',h:'On the readiness or I/M screen. One "not ready" monitor (often EVAP) can be normal; several usually mean codes were cleared recently.',fix:'Several monitors are not ready: rescan after a few days of driving before buying.',watch:'Rescan after a longer drive to complete the monitor.'},
+ {id:'module_scan',t:'Other systems scanned: gearbox, ABS, airbag, body',h:'Mark N/A if your scanner only reads the engine.',fix:'Repair the faults found in the other systems.',watch:'Rescan the other systems after a drive.'},
+ {id:'vin_ecu',t:'VIN in the engine computer matches the chassis plate',h:'Most scanners show the stored VIN on the vehicle information screen.',fix:'Ask why the engine computer was replaced, and check the chassis number carefully with NTSA.',watch:'Ask for a receipt for the replaced engine computer.'},
+ {id:'live_coolant',t:'Coolant temperature normal when warm (live data)',h:'Usually about 85 to 105 °C once warm. Low means the thermostat may be stuck open; high means overheating.',ice:1,fix:'Find the cause of the overheating before the car is used.',watch:'Check the thermostat and cooling fan.'},
+ {id:'idle_rpm',t:'Warm idle speed steady and normal (live data)',h:'Most engines idle at about 600 to 900 rpm when warm. Mark N/A if a hybrid engine stops at idle.',ice:1,fix:'Diagnose the idle problem: vacuum leak, throttle body or sensors.',watch:'Clean the throttle body and recheck the idle.'},
+ {id:'fuel_trims',t:'Fuel trims close to zero (live data)',h:'Long-term fuel trim within about ±10% is normal. High positive means running lean (vacuum leak, weak pump); high negative means running rich.',fuel:['petrol','hybrid','plugin'],fix:'Diagnose the fuel mixture fault: vacuum leaks, MAF sensor, injectors or fuel pressure.',watch:'Check for vacuum leaks and clean the MAF sensor.'},
+ {id:'o2_sensors',t:'Oxygen sensors respond normally (live data)',h:'At warm idle the front sensor switches quickly between about 0.1 and 0.9 V and the rear stays fairly steady. Newer wide-band front sensors read differently; mark N/A if unsure.',fuel:['petrol','hybrid','plugin'],fix:'Replace the slow or dead oxygen sensor.',watch:'Recheck the sensors after a longer drive.'},
+ {id:'boost',t:'Boost pressure follows the requested value (live data)',h:'On the drive, actual boost should track desired boost closely. Mark N/A if your scanner cannot show it.',fuel:['diesel'],fix:'Find the boost fault: split hose, intercooler leak, turbo or actuator.',watch:'Check the boost hoses and clamps, then recheck.'},
+ {id:'rail_pressure',t:'Fuel rail pressure follows the requested value (live data)',h:'Actual pressure should track desired pressure at idle and under load. Mark N/A if your scanner cannot show it.',fuel:['diesel'],fix:'Have the high-pressure pump, regulator and injectors tested.',watch:'Replace the fuel filter and recheck.'},
+ {id:'injector_balance',t:'Injector correction values similar across cylinders',h:'One cylinder far from the others points to a worn injector. Needs a scanner that reads manufacturer data; mark N/A otherwise.',fuel:['diesel'],fix:'Test and replace the worn injector.',watch:'Recheck the injector values after a fuel filter change.'},
+ {id:'dpf_soot',t:'DPF soot load and regenerations normal',h:'A high soot load or very frequent regenerations point to a blocked DPF. Mark N/A if your scanner cannot show it.',fuel:['diesel'],fix:'Have the DPF cleaned or replaced, and find out why it is blocking.',watch:'Do a long highway drive and recheck the soot load.'},
+ {id:'hv_blocks',t:'Hybrid battery block voltages balanced',h:'Scanners that read the hybrid system show voltage per battery block. A big spread between blocks points to weak cells. Mark N/A if yours cannot.',fuel:['hybrid','plugin','electric'],fix:'Have the high-voltage battery tested and reconditioned or replaced.',watch:'Recheck the block voltages after a drive.'}
+]},
+{id:'elec',t:'Dashboard and electrics',items:[
+ {id:'warnings',t:'Warning lights go off after starting',h:'All lights come on with the key, then go off. Watch the engine, ABS, oil and battery lights.',fix:'Scan the car and repair the faults behind the warning lights.',watch:'Scan the car to find out why the light came on.'},
+ {id:'gauges',t:'Gauges work: fuel, temperature and speed',fix:'Repair the faulty gauge or its sender.',watch:'Recheck the gauges on a longer drive.'},
+ {id:'airbag',t:'Airbag (SRS) light off',crit:1,safe:1,fix:'Repair the airbag system before the car is used.',watch:'Have the airbag system scanned.'},
+ {id:'ac',t:'AC blows cold at every fan speed',fix:'Repair the AC: check the gas, compressor and leaks.',watch:'Regas the AC and check for leaks.'},
+ {id:'lights',t:'All lights work',h:'Dipped and main beam, indicators, brake, reverse, fog and number plate lights.',safe:1,fix:'Replace the blown bulbs or repair the lighting wiring.',watch:'Replace the weak bulbs.'},
+ {id:'headlight_aim',t:'Headlights aimed correctly, not dazzling',h:'NTSA checks headlight alignment and brightness.',safe:1,fix:'Adjust the headlight aim or replace the wrong bulbs.',watch:'Have the headlights aimed.'},
+ {id:'horn_wipers',t:'Horn, wipers and washers',safe:1,fix:'Repair the horn, wipers or washer pump.',watch:'Replace the wiper blades.'},
+ {id:'windows',t:'Power windows, central locking and mirror controls',fix:'Repair the faulty window, lock or switch.',watch:'Clean and lubricate the slow window channels.'},
+ {id:'immobiliser',t:'Immobiliser, alarm and keyless entry work with every key',fix:'Have an auto electrician repair the immobiliser or alarm, and program the keys.',watch:'Replace the weak key fob battery.'},
+ {id:'media',t:'Screen, radio, camera and parking sensors',fix:'Repair the faulty unit or sensor.',watch:'Recheck the intermittent fault.'}
+]},
+{id:'interior',t:'Interior',items:[
+ {id:'seats',t:'Seats and upholstery',fix:'Repair or re-upholster the damaged seats.',watch:'Clean and treat the seats.'},
+ {id:'seat_adjust',t:'Seats adjust and lock in place',safe:1,fix:'Repair the seat runners or locks.',watch:'Lubricate the seat runners.'},
+ {id:'seatbelts',t:'Seatbelts pull out, retract and lock',safe:1,fix:'Replace the faulty seatbelts.',watch:'Clean the seatbelt webbing and recheck how it retracts.'},
+ {id:'smell',t:'No damp, mould, smoke or burning smell',fix:'Find the source of the smell: a water leak, blocked AC drain or wiring.',watch:'Clean the AC system and replace the cabin filter.'},
+ {id:'carpets',t:'Carpets dry underneath',h:'Lift the mats and press the carpet in the footwells and boot.',fix:'Find and fix the water leak, and check for flood damage.',watch:'Dry the carpets and recheck after rain.'},
+ {id:'trim',t:'Dashboard, trim and roof lining',fix:'Repair the damaged or sagging trim.',watch:'Secure the loose trim.'},
+ {id:'manuals',t:'Owner\'s manual, service book and tool kit present',fix:'Buy a replacement manual and tool kit.',watch:'Ask the seller for the missing items.'},
+ {id:'safety_kit',t:'Safety kit: warning triangles, fire extinguisher, first-aid kit',fix:'Buy the missing safety items.',watch:'Check the fire extinguisher pressure and expiry date.'}
+]},
+{id:'under',t:'Underbody and chassis',items:[
+ {id:'chassis',t:'Chassis and frame (no bends, welds or crash repairs)',h:'Check the chassis rails, subframes, crash members, strut towers and boot floor.',crit:1,safe:1,fix:'Not recommended until a body shop confirms the frame is straight and safe.',watch:'Have a body shop check the frame.'},
+ {id:'rust_under',t:'Underbody rust',fix:'Treat and repair the underbody rust.',watch:'Treat the surface rust and apply underseal.'},
+ {id:'sills',t:'Sills and jacking points (no crush damage or rust)',fix:'Repair the damaged sills or jacking points.',watch:'Treat the surface rust on the sills.'},
+ {id:'sump_guard',t:'Sump and underbody guards (no impact damage)',h:'Rough roads and speed bumps often crack sumps and bend guards.',fix:'Repair the damaged sump or guard and check for oil leaks.',watch:'Refit or straighten the guard.'},
+ {id:'exhaust',t:'Exhaust (no leaks, patches or loose heat shields)',ice:1,fix:'Repair the exhaust leak or broken mountings.',watch:'Secure the loose heat shield.'},
+ {id:'fuel_leak',t:'No fuel leaks',ice:1,crit:1,safe:1,fix:'Fix the fuel leak now: it is a fire risk.',watch:'Recheck the fuel lines for seepage.'}
+]},
+{id:'susp',t:'Suspension and steering',items:[
+ {id:'shocks',t:'Shock absorbers (no leaks, car settles quickly)',h:'Push down on each corner; it should rebound once and settle.',safe:1,fix:'Replace the leaking or worn shock absorbers in pairs.',watch:'Plan to replace the shock absorbers.'},
+ {id:'springs',t:'Springs not broken or sagging, car sits level',fix:'Replace the broken or sagging springs in pairs.',watch:'Check the ride height again after a drive.'},
+ {id:'top_mounts',t:'Strut top mounts (no knock when turning the wheel)',fix:'Replace the worn top mounts.',watch:'Recheck the top mounts at the next service.'},
+ {id:'ball_joints',t:'Ball joints and tie-rod ends (no play)',h:'With the wheel off the ground, rock it top to bottom, then side to side.',safe:1,fix:'Replace the worn ball joints or tie-rod ends, then align the wheels.',watch:'Recheck for play at the next service.'},
+ {id:'arb_links',t:'Anti-roll bar links (no knock over small bumps)',fix:'Replace the anti-roll bar links.',watch:'Recheck the links at the next service.'},
+ {id:'steering',t:'Steering rack (no play or leaks)',crit:1,safe:1,fix:'Repair the steering before the car is driven.',watch:'Have the steering play checked.'},
+ {id:'ps_pump',t:'Power steering light, no whine or groan',fix:'Repair the power steering pump or rack, or top up and bleed the fluid.',watch:'Check the power steering fluid level.'},
+ {id:'wheel_bearing',t:'Wheel bearings (no hum at speed, no play)',h:'A hum or roar that changes as you weave gently at 60 to 80 km/h points to a bearing.',safe:1,fix:'Replace the worn wheel bearing.',watch:'Recheck the noise on a smooth road.'},
+ {id:'knocks',t:'No knocks or bobbing over bumps',safe:1,fix:'Inspect the suspension and replace the worn parts.',watch:'Recheck the suspension at the next service.'},
+ {id:'air_susp',t:'Air or hydraulic suspension holds its height (if fitted)',h:'Mark N/A for normal coil or leaf springs.',fix:'Repair the leaking air spring or compressor.',watch:'Check the ride height again the next morning.'}
+]},
+{id:'rubber',t:'Rubber parts',items:[
+ {id:'belts',t:'Drive belt (no cracks, glazing or squeal)',ice:1,fix:'Replace the cracked or worn drive belt.',watch:'Replace the drive belt at the next service.'},
+ {id:'hoses',t:'Radiator and heater hoses (firm, no cracks or swelling)',fix:'Replace the soft, cracked or swollen hoses.',watch:'Replace the hoses at the next service.'},
+ {id:'vac_hoses',t:'Vacuum and breather hoses (not cracked or brittle)',ice:1,fix:'Replace the cracked hoses.',watch:'Replace the brittle hoses soon.'},
+ {id:'mounts',t:'Engine and gearbox mounts',h:'Watch for heavy rocking when shifting between Drive and Reverse, and cracked or collapsed rubber.',fix:'Replace the worn mounts.',watch:'Recheck the mounts at the next service.'},
+ {id:'bushes',t:'Suspension bushes (no cracks, splits or perishing)',safe:1,fix:'Replace the worn suspension bushes.',watch:'Recheck the bushes at the next service.'},
+ {id:'cv_boot',t:'CV joint boots (no tears or thrown grease)',h:'Turn the steering to full lock each way to see the boots.',fix:'Replace the torn CV boots before the joints wear.',watch:'Watch the boots for small splits.'},
+ {id:'rack_boots',t:'Steering rack boots (no tears)',fix:'Replace the torn steering rack boots.',watch:'Watch the boots for small splits.'},
+ {id:'brake_hoses',t:'Brake hoses (no cracks, bulges or leaks)',safe:1,fix:'Replace the damaged brake hoses now.',watch:'Replace the ageing brake hoses at the next brake service.'},
+ {id:'fuel_hoses',t:'Fuel hoses (no cracks, no fuel smell)',ice:1,safe:1,fix:'Replace the cracked fuel hoses now: they are a fire risk.',watch:'Replace the ageing fuel hoses soon.'},
+ {id:'seals',t:'Door and boot seals (no water getting in)',fix:'Replace the leaking seals and check under the carpets for water damage.',watch:'Clean and treat the seals; recheck after rain or a wash.'},
+ {id:'screen_seal',t:'Windscreen and window seals',fix:'Reseal the windscreen or replace the window seals.',watch:'Treat the seals with rubber conditioner.'},
+ {id:'exhaust_rubbers',t:'Exhaust hangers and rubbers',ice:1,fix:'Replace the broken exhaust hangers.',watch:'Replace the stretched exhaust rubbers.'},
+ {id:'bump_stops',t:'Bump stops and shock absorber dust covers',fix:'Replace the missing or broken bump stops and covers.',watch:'Replace the cracked dust covers.'}
+]},
+{id:'brakes',t:'Brakes',items:[
+ {id:'pads',t:'Brake pads',safe:1,fix:'Replace the brake pads.',watch:'The pads are getting low: replace them at the next service.'},
+ {id:'discs',t:'Brake discs (no deep scoring or lip)',safe:1,fix:'Skim or replace the brake discs.',watch:'Check the discs again when the pads are changed.'},
+ {id:'pedal',t:'Pedal firm, car stops straight',crit:1,safe:1,fix:'Repair the brakes before the car is driven again.',watch:'Bleed the brakes and recheck the pedal feel.'},
+ {id:'brake_noise',t:'No squeal, grinding or pulsing when braking',safe:1,fix:'Repair the brakes: worn pads, warped discs or a seized calliper.',watch:'Clean and lubricate the brakes and recheck.'},
+ {id:'calipers',t:'Callipers free (no wheel much hotter than the others after the drive)',safe:1,fix:'Service or replace the sticking calliper.',watch:'Clean and lubricate the calliper slides.'},
+ {id:'brake_pipes',t:'Metal brake pipes (no heavy rust or leaks)',safe:1,fix:'Replace the corroded brake pipes.',watch:'Treat the surface rust on the brake pipes.'},
+ {id:'handbrake',t:'Handbrake holds on a slope',safe:1,fix:'Adjust or repair the handbrake.',watch:'Adjust the handbrake.'},
+ {id:'abs',t:'ABS works (no warning light)',safe:1,fix:'Diagnose the ABS fault: sensors, wiring or module.',watch:'Scan the ABS system.'}
+]},
+{id:'trans',t:'Gearbox and drivetrain',items:[
+ {id:'clutch',t:'Clutch (no slipping, normal bite point)',h:'Test a hill start and a quick pull-away. Revs rising without speed means slipping.',trans:['manual'],fix:'Replace the clutch kit.',watch:'The clutch bites high: budget for a clutch kit.'},
+ {id:'clutch_fluid',t:'Clutch fluid and slave cylinder (no leaks)',h:'Check the clutch fluid reservoir and look for wet patches near the gearbox. Mark N/A for a cable clutch.',trans:['manual'],fix:'Replace the leaking clutch master or slave cylinder.',watch:'Top up the clutch fluid and recheck for leaks.'},
+ {id:'gears_manual',t:'All gears, including reverse, select without grinding',trans:['manual'],fix:'Have the gearbox inspected and repaired.',watch:'Change the gearbox oil and recheck.'},
+ {id:'jump_out',t:'Stays in gear under load and when lifting off',trans:['manual'],fix:'Have the gearbox inspected for worn synchros or detents.',watch:'Recheck on a longer drive.'},
+ {id:'dmf',t:'Dual-mass flywheel: no rattle at idle or judder pulling away',h:'Common on diesel manuals. Listen at idle with the clutch pedal up, then pressed. Mark N/A if not fitted.',trans:['manual'],fix:'Replace the dual-mass flywheel together with the clutch.',watch:'Budget for a flywheel with the next clutch.'},
+ {id:'atf',t:'Gearbox fluid: level, colour and smell',h:'Red or pink is good. Brown or black fluid or a burnt smell means wear. Many gearboxes have no dipstick, so check the service records.',trans:['automatic','cvt','dct'],fix:'Have the gearbox diagnosed before changing the fluid: burnt fluid can mean internal damage.',watch:'Change the gearbox fluid with the correct type.'},
+ {id:'engage',t:'Engages Drive and Reverse quickly, without a clunk',trans:['automatic','cvt','dct'],fix:'Have the gearbox diagnosed: slow engagement points to wear or low pressure.',watch:'Check the fluid level and recheck.'},
+ {id:'auto_shift',t:'Gearbox shifts smoothly, no slipping or harsh jerks',trans:['automatic','cvt','dct'],crit:1,fix:'Have the gearbox diagnosed by a specialist; repairs are costly.',watch:'Change the gearbox oil and rescan the gearbox.'},
+ {id:'kickdown',t:'Kicks down quickly when you press the pedal hard',trans:['automatic','dct'],fix:'Have the gearbox diagnosed.',watch:'Recheck after a fluid change.'},
+ {id:'tc_shudder',t:'No shudder at steady speed (torque converter)',h:'Feel for a vibration like driving over rumble strips at 50 to 80 km/h on light throttle.',trans:['automatic'],fix:'Have the torque converter checked by a gearbox specialist.',watch:'Change the gearbox fluid and recheck.'},
+ {id:'cvt',t:'CVT: no judder, whine or delay pulling away',trans:['cvt'],fix:'Have the CVT checked by a specialist.',watch:'Change the CVT fluid with the correct type.'},
+ {id:'dct',t:'Dual-clutch: no shudder from a standstill',trans:['dct'],fix:'Have the dual-clutch unit checked by a specialist.',watch:'Have the clutch adaptation reset and rechecked.'},
+ {id:'gearbox_leak',t:'No gearbox oil leaks',fix:'Repair the gearbox oil leak and top up the oil.',watch:'Monitor the seep and recheck the level.'},
+ {id:'cv',t:'CV joints: no clicking on full-lock turns',fix:'Replace the worn CV joint.',watch:'Recheck the CV joints after a longer drive.'},
+ {id:'propshaft',t:'Driveshafts and propshaft: no clunk taking up drive',h:'Rear-wheel-drive and 4WD cars have a propshaft: check its joints and centre bearing. Mark N/A if not fitted.',fix:'Replace the worn joints or centre bearing.',watch:'Grease the propshaft joints and recheck.'},
+ {id:'diff_noise',t:'No whine or howl from the differential',fix:'Have the differential inspected and change its oil.',watch:'Change the differential oil and recheck.'},
+ {id:'diffs',t:'Differentials and transfer case (no leaks)',drive:['4wd','awd'],fix:'Repair the leaks and change the oils.',watch:'Change the differential and transfer case oils.'},
+ {id:'fourwd',t:'4WD engages in high and low range',drive:['4wd'],fix:'Repair the 4WD system: transfer case, actuators or switches.',watch:'Engage the 4WD monthly and recheck.'},
+ {id:'awd',t:'AWD: no binding or noise on tight turns',drive:['awd'],fix:'Have the AWD coupling and differentials checked.',watch:'Change the AWD fluids.'}
+]},
+{id:'commercial',t:'Pickup and commercial',items:[
+ {id:'load_bed',t:'Load bed and tailgate (no cracks, rust-through or heavy damage)',body:['pickup'],fix:'Repair or replace the damaged load bed or tailgate.',watch:'Treat the rust and fit a bed liner.'},
+ {id:'chassis_cracks',t:'Chassis rails: no cracks, especially near the spring hangers',h:'Check the top and bottom of the rails behind the cab and around the spring mounts.',body:['pickup','van','truck'],crit:1,safe:1,fix:'Not recommended until a specialist repairs the cracked chassis.',watch:'Have the chassis checked again under load.'},
+ {id:'leaf_springs',t:'Leaf springs and shackles (no broken leaves or sagging)',body:['pickup','van','truck'],safe:1,fix:'Replace the broken or sagging leaf springs and worn shackles.',watch:'Grease the shackles and recheck the springs.'},
+ {id:'overload',t:'No signs of overloading',h:'A sagging rear, a bent chassis and worn rear tyres point to heavy loads.',body:['pickup','van','truck'],fix:'Check the chassis, springs and brakes closely for overload damage.',watch:'Keep within the rated load from now on.'},
+ {id:'speed_gov',t:'Speed governor fitted and working, where required',h:'Needed for PSVs and many commercial vehicles. Mark N/A for private use.',body:['van','truck'],fix:'Fit or repair the speed governor before the vehicle is used commercially.',watch:'Have the speed governor certificate checked.'},
+ {id:'reflective',t:'Reflective markings fitted (commercial use)',h:'NTSA checks reflective markings on commercial vehicles. Mark N/A for private use.',body:['pickup','van','truck'],fix:'Fit the required reflective markings.',watch:'Replace the faded reflective markings.'},
+ {id:'towbar',t:'Towbar and trailer socket (if fitted)',body:['pickup','van','truck'],fix:'Repair the towbar mounting or the trailer socket.',watch:'Clean and grease the towbar and socket.'}
+]},
+{id:'drive',t:'Test drive',items:[
+ {id:'power',t:'Pulls well with no hesitation or flat spots',fix:'Diagnose the loss of power.',watch:'Rescan after a longer drive.'},
+ {id:'straight',t:'Drives straight, steering centres itself',safe:1,fix:'Do a wheel alignment and check the tyres, brakes and steering.',watch:'Book a wheel alignment.'},
+ {id:'vibration',t:'No vibration at speed',fix:'Balance the wheels and check the driveshafts and mounts.',watch:'Balance the wheels.'},
+ {id:'noise_drive',t:'No unusual noises (radio and fan off)',fix:'Track down the noise before buying.',watch:'Recheck the noise on a different road.'},
+ {id:'dash_drive',t:'No warning lights come on during the drive',fix:'Scan the car for the fault that set the light.',watch:'Rescan after the drive.'}
+]}
+];
+const ITEM={},SECTION_OF={};
+SECTIONS.forEach(s=>s.items.forEach(it=>{ITEM[it.id]=it;SECTION_OF[it.id]=s.id;}));
+
+/* ---------- Helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const isoDate=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const ymd=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
+const labelOf=(list,v)=>{const x=list.find(p=>p[0]===v);return x?x[1]:''};
+function fmtDate(iso){if(!iso)return'';const d=new Date(iso+'T00:00:00');return isNaN(d)?iso:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+function money(n){return `${settings.currency||'KSh'} ${Math.round(Number(n)||0).toLocaleString('en-KE')}`;}
+function num(n){const x=Number(n);return isFinite(x)&&x>0?x:0;}
+function carName(i=cur){const v=i.vehicle;return [v.make,v.model,v.year].filter(Boolean).join(' ');}
+function setPath(o,path,val){const k=path.split('.');let t=o;for(let i=0;i<k.length-1;i++){t=t[k[i]]||(t[k[i]]={});}t[k[k.length-1]]=val;}
+function getPath(o,path){return path.split('.').reduce((t,k)=>t==null?t:t[k],o);}
+function opts(list,val){return list.map(([v,l])=>`<option value="${esc(v)}"${v===val?' selected':''}>${esc(l)}</option>`).join('');}
+let toastT;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600);}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+
+/* ---------- Settings (localStorage) ---------- */
+const DEFAULT_SETTINGS={business:'CEO AUTO',phone:'0705 055 474',email:'',location:'',inspector:'Kennedy',currency:'KSh',prefix:'CEO',logo:'',inspSign:'',fee:'',mpesaType:'till',mpesaNo:'',mpesaAcc:'',syncUrl:'',syncKey:'',footer:'This report describes the condition of the vehicle on the day of inspection, based on visual checks, a road test and a diagnostic scan where noted. It is not a warranty against future faults.',seq:0};
+let settings={...DEFAULT_SETTINGS};
+try{settings={...DEFAULT_SETTINGS,...JSON.parse(localStorage.getItem('ci-settings')||'{}')};}catch(e){}
+if(!String(settings.business||'').trim())settings.business=DEFAULT_SETTINGS.business;
+if(!String(settings.phone||'').trim())settings.phone=DEFAULT_SETTINGS.phone;
+if(!String(settings.inspector||'').trim())settings.inspector=DEFAULT_SETTINGS.inspector;
+function saveSettings(){try{localStorage.setItem('ci-settings',JSON.stringify(settings));return true;}catch(e){toast('Could not save settings. The logo may be too large.');return false;}}
+function updateBrand(){const b=settings.business.trim()||'Car Inspection';$('#brandName').textContent=b;document.title=b+' Inspection';}
+
+/* ---------- Storage (IndexedDB, with in-memory fallback) ---------- */
+const DB={
+  db:null,mem:null,
+  open(){return new Promise(res=>{
+    try{const r=indexedDB.open('car-inspections',1);
+      r.onupgradeneeded=()=>r.result.createObjectStore('inspections',{keyPath:'id'});
+      r.onsuccess=()=>{this.db=r.result;res(true);};
+      r.onerror=()=>{this.mem=new Map();res(false);};
+    }catch(e){this.mem=new Map();res(false);}
+  });},
+  store(mode){return this.db.transaction('inspections',mode).objectStore('inspections');},
+  wrap(req){return new Promise((res,rej)=>{req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error);});},
+  put(o){if(this.mem){this.mem.set(o.id,JSON.parse(JSON.stringify(o)));return Promise.resolve();}return this.wrap(this.store('readwrite').put(o));},
+  get(id){if(this.mem){const o=this.mem.get(id);return Promise.resolve(o&&JSON.parse(JSON.stringify(o)));}return this.wrap(this.store('readonly').get(id));},
+  all(){if(this.mem)return Promise.resolve([...this.mem.values()]);return this.wrap(this.store('readonly').getAll());},
+  del(id){if(this.mem){this.mem.delete(id);return Promise.resolve();}return this.wrap(this.store('readwrite').delete(id));}
+};
+
+/* ---------- Inspection model ---------- */
+let cur=null, step='details';
+let openSecs=new Set(), openNotes=new Set();
+const STEPS=['details','checklist','findings','report'];
+const STEP_LABEL={details:'Details',checklist:'Checklist',findings:'Findings',report:'Report'};
+
+function newInspection(){
+  settings.seq=(settings.seq||0)+1;saveSettings();
+  const d=new Date();
+  return migrate({id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+    ref:`${(settings.prefix||'INS').trim()||'INS'}-${ymd(d)}-${String(settings.seq).padStart(3,'0')}`,
+    createdAt:Date.now(),updatedAt:Date.now(),
+    job:{date:isoDate(d),inspector:settings.inspector||'',purpose:PURPOSES[0]},
+    pay:{fee:settings.fee||'',status:'unpaid',code:''}});
+}
+function migrate(i){
+  i.job={customer:'',phone:'',location:'',date:'',inspector:'',purpose:PURPOSES[0],...(i.job||{})};
+  i.vehicle={make:'',model:'',year:'',reg:'',vin:'',engineNo:'',mileage:'',unit:'km',fuel:'petrol',transmission:'automatic',drive:'2wd',body:'car',cc:'',colour:'',...(i.vehicle||{})};
+  i.results=i.results||{};i.recs=i.recs||{};i.extraRecs=Array.isArray(i.extraRecs)?i.extraRecs:[];
+  i.verdict=i.verdict||'';i.notes=i.notes||'';i.photos=Array.isArray(i.photos)?i.photos:[];
+  if(typeof i.reportAll!=='boolean')i.reportAll=true;
+  i.meas=i.meas&&typeof i.meas==='object'?i.meas:{};
+  i.shots=i.shots&&typeof i.shots==='object'?i.shots:{};
+  i.price={asking:'',value:'',...(i.price||{})};
+  i.pay={fee:'',status:'unpaid',code:'',...(i.pay||{})};
+  i.custSign=i.custSign||'';
+  i.after=i.after&&typeof i.after==='object'?i.after:{};i.after.off=i.after.off||{};i.after.extra=Array.isArray(i.after.extra)?i.after.extra:[];i.damage=Array.isArray(i.damage)?i.damage:[];
+  return i;
+}
+function applies(it,v){
+  const fuel=v.fuel||'petrol',tr=v.transmission||'automatic',dr=v.drive||'2wd';
+  if(it.ice&&fuel==='electric')return false;
+  if(it.fuel&&!it.fuel.includes(fuel))return false;
+  if(it.trans&&!it.trans.includes(tr))return false;
+  if(it.drive&&!it.drive.includes(dr))return false;
+  if(it.body&&!it.body.includes(v.body||'car'))return false;
+  return true;
+}
+function visibleSections(v){return SECTIONS.map(s=>({...s,items:s.items.filter(it=>applies(it,v))})).filter(s=>s.items.length);}
+function tally(i){
+  let ok=0,att=0,fail=0,na=0,crit=0,total=0;const flagged=[];
+  visibleSections(i.vehicle).forEach(s=>s.items.forEach(it=>{
+    total++;const r=i.results[it.id];const st=r&&r.s;
+    if(st==='ok')ok++;else if(st==='att'){att++;flagged.push(it);}
+    else if(st==='fail'){fail++;flagged.push(it);if(it.crit)crit++;}
+    else if(st==='na')na++;
+  }));
+  const checked=ok+att+fail+na;
+  return {total,checked,ok,att,fail,na,crit,flagged,unchecked:total-checked};
+}
+function autoVerdict(t){if(t.ok+t.att+t.fail===0)return null;if(t.crit>0)return'avoid';if(t.fail>0||t.att>=5)return'repairs';return'good';}
+function verdictOf(i,t){return i.verdict||autoVerdict(t||tally(i));}
+function effRec(it,i=cur){
+  const r=i.results[it.id]||{};
+  const def={text:r.s==='fail'?it.fix:(it.watch||it.fix),priority:r.s==='fail'?((it.crit||it.safe)?'urgent':'soon'):'monitor',cost:''};
+  const saved=i.recs[it.id]||{};const out={...def};
+  ['text','priority','cost'].forEach(k=>{if(saved[k]!=null)out[k]=saved[k];});
+  return out;
+}
+function allRecs(i=cur){
+  const t=tally(i);
+  const list=t.flagged.map((it,n)=>({...effRec(it,i),item:it.t,status:i.results[it.id].s,order:n}));
+  i.extraRecs.forEach((x,n)=>list.push({text:x.text||'',priority:x.priority||'soon',cost:x.cost||'',item:'',status:'',order:1000+n}));
+  const rank={urgent:0,soon:1,monitor:2};
+  return list.filter(r=>String(r.text).trim()).sort((a,b)=>(rank[a.priority]-rank[b.priority])||(a.order-b.order));
+}
+/* First steps for a new owner, built from the car and the inspection */
+function afterSteps(i){
+  const v=i.vehicle,fuel=v.fuel,ice=fuel!=='electric',pet=['petrol','hybrid','plugin'].includes(fuel),dsl=fuel==='diesel';
+  const auto=['automatic','cvt','dct'].includes(v.transmission),pre=i.job.purpose===PURPOSES[0];
+  const bad=id=>['att','fail'].includes((i.results[id]||{}).s);
+  const L=[];const add=(id,text)=>L.push({id,text});
+  if(allRecs(i).some(x=>x.priority==='urgent'))add('urgent','Do the "Fix now" repairs before using the car every day.');
+  if(pre){add('transfer','Transfer the logbook into your name on NTSA eCitizen as soon as you pay.');add('insure','Insure the car in your name before you drive it.');}
+  if(ice)add('service','Do a first service: engine oil and filter, air filter and cabin filter, so you know where you stand.');
+  else add('service_ev','Have an EV specialist check the car, and replace the cabin filter.');
+  if(pet)add('plugs','Replace the spark plugs unless there is a record of a recent change.');
+  if(dsl)add('fuel_filter','Replace the fuel filter and drain the water separator.');
+  if(ice)add('timing','Replace the timing belt unless there is proof it was done on schedule. A timing chain only needs attention if it is noisy.');
+  add('brake_fluid','Replace the brake fluid unless it was done in the last 2 years.');
+  add('coolant','Flush and refill the coolant unless there is a record of a recent change.');
+  if(auto)add('atf','Change the gearbox fluid with the correct type unless there is a record. If the gearbox has high mileage and no history, ask a gearbox specialist first.');
+  if(['4wd','awd'].includes(v.drive))add('diff_oil','Change the differential and transfer case oils unless there is a record.');
+  if(['hybrid','plugin'].includes(fuel))add('hv_fan','Clean the hybrid battery cooling fan and its filter.');
+  if(dsl)add('dpf_drive','If it has a DPF, drive on the highway for 20 minutes or more every week or two so it can clean itself.');
+  add('alignment','Do a wheel alignment and balancing, and set the tyre pressures.');
+  add('battery_test','Test the 12V battery and clean the terminals.');
+  if(bad('keys'))add('spare_key','Get a spare key made and programmed.');
+  if(bad('obd')||bad('obd_cleared')||bad('readiness')||bad('pending_codes'))add('rescan','Rescan for fault codes after a week of normal driving.');
+  add('recalls','Ask a dealer whether this model has open recalls, especially for airbags, and have them done.');
+  if((i.results.safety_kit||{}).s!=='ok')add('safety_kit','Keep warning triangles, a fire extinguisher and a first-aid kit in the car.');
+  add('tracker','Fit a car tracker and check what security your insurer needs.');
+  add('records','Keep every receipt, and start a service record with the date and mileage.');
+  return L;
+}
+function afterList(i){
+  return afterSteps(i).filter(s=>!i.after.off[s.id]).map(s=>s.text).concat(i.after.extra.map(x=>String(x.text||'').trim()).filter(Boolean));
+}
+function afterTitle(i,forReport){
+  const pre=i.job.purpose===PURPOSES[0];if(!pre)return 'Next steps for the owner';
+  if(verdictOf(i)==='avoid')return forReport?'If you still decide to buy this car':'If the customer still decides to buy';
+  return forReport?'If you buy this car':'If the customer buys this car';
+}
+function priceAdvice(i){
+  const a=num(i.price&&i.price.asking);if(!a)return null;
+  const rep=totalCost(i),val=num(i.price.value);
+  return {asking:a,repairs:rep,offer:Math.max(0,Math.round((a-rep)/1000)*1000),value:val,diff:val?Math.round(100*(a-val)/val):null};
+}
+function priceAdviceHTML(){
+  const pa=priceAdvice(cur);if(!pa)return '<p class="hint">Enter the asking price to get a suggested offer.</p>';
+  const avoid=verdictOf(cur)==='avoid';
+  return `<div class="offer-box"><p>Estimated repairs: <b>${money(pa.repairs)}</b>${pa.repairs?'':' (no repair costs entered yet)'}</p>
+  <p class="offer">Suggested offer: about <b>${money(pa.offer)}</b></p>
+  ${pa.diff!=null?`<p>The asking price is ${Math.abs(pa.diff)}% ${pa.diff>=0?'above':'below'} the market value.</p>`:''}
+  ${avoid?'<p class="warn">Serious problems were found. Advise against buying at any price until they are fixed.</p>':''}</div>`;
+}
+function payText(i,forReport){
+  const fee=num(i.pay&&i.pay.fee);if(!fee)return '';
+  const st=i.pay.status||'unpaid',S=settings;
+  if(st!=='unpaid'){const pl=labelOf(PAY,st);return `Inspection fee ${money(fee)}: ${pl.charAt(0).toLowerCase()+pl.slice(1)}${st==='mpesa'&&i.pay.code?` (code ${String(i.pay.code).toUpperCase()})`:''}. Thank you.`;}
+  const how=S.mpesaNo?(S.mpesaType==='paybill'?`Pay by M-Pesa paybill ${S.mpesaNo}, account ${S.mpesaAcc||i.ref}.`:`Pay by M-Pesa till number ${S.mpesaNo}.`):'';
+  return `Inspection fee ${money(fee)}: not paid yet.${how?' '+how:''}`;
+}
+function totalCost(i=cur){return allRecs(i).reduce((s,r)=>s+num(r.cost),0);}
+function photosFor(key,create){
+  if(key==='general')return cur.photos;
+  const id=key.slice(5);const r=cur.results[id]||(create?(cur.results[id]={}):null);
+  if(!r)return [];if(!r.photos)r.photos=[];return r.photos;
+}
+
+/* ---------- Measurements: suggested ratings ---------- */
+let SG={};
+const numv=x=>{const n=parseFloat(String(x==null?'':x).replace(',','.'));return isFinite(n)?n:null;};
+function tyreAge(dot,ref){
+  const s=String(dot||'').replace(/\D/g,'');if(s.length!==4)return null;
+  const wk=+s.slice(0,2),yr=2000+(+s.slice(2));if(wk<1||wk>53)return null;
+  const made=new Date(yr,0,1+(wk-1)*7);const age=(ref-made)/(365.25*864e5);
+  if(age<-0.5)return null;return {age:Math.max(0,age),label:`week ${wk} of ${yr}`};
+}
+function refDate(i){const d=i.job.date?new Date(i.job.date+'T00:00:00'):new Date();return isNaN(d)?new Date():d;}
+function suggestions(i){
+  const m=i.meas||{},T=m.tyres||{},out={};
+  const W={fl:'front left',fr:'front right',rl:'rear left',rr:'rear right',sp:'spare'};
+  const road=['fl','fr','rl','rr'];const tv=(k,f)=>numv(T[k]&&T[k][f]);
+  let low=null;road.forEach(k=>{const v=tv(k,'tread');if(v!=null&&(!low||v<low.v))low={v,k};});
+  if(low)out.tread={s:low.v<1.6?'fail':low.v<3?'att':'ok',why:`lowest tread ${low.v} mm (${W[low.k]})`};
+  const sp=tv('sp','tread');if(sp!=null)out.spare={s:sp<1.6?'fail':'ok',why:`spare tyre tread ${sp} mm`};
+  let old=null;['fl','fr','rl','rr','sp'].forEach(k=>{const a=tyreAge(T[k]&&T[k].dot,refDate(i));if(a&&(!old||a.age>old.age))old={...a,k};});
+  if(old)out.tyre_age={s:old.age>=8?'fail':old.age>=6?'att':'ok',why:`oldest tyre made ${old.label}, ${old.age<1?'under 1 year':Math.floor(old.age)+' year'+(Math.floor(old.age)===1?'':'s')} old (${W[old.k]})`};
+  const pf=numv(m.psiFront),pr=numv(m.psiRear);
+  if(pf!=null||pr!=null){let worst=null;road.forEach(k=>{const v=tv(k,'psi');const rec=k[0]==='f'?(pf!=null?pf:pr):(pr!=null?pr:pf);if(v!=null){const d=Math.abs(v-rec);if(!worst||d>worst.d)worst={d,v,rec,k};}});
+    if(worst)out.tyre_pressure={s:worst.d>4?'att':'ok',why:`${W[worst.k]} at ${worst.v} psi, ${worst.rec} psi recommended`};}
+  const P=m.pads||{};let pad=null;[['front','front'],['rear','rear']].forEach(([k,l])=>{const v=numv(P[k]);if(v!=null&&(!pad||v<pad.v))pad={v,l};});
+  if(pad)out.pads={s:pad.v<20?'fail':pad.v<40?'att':'ok',why:`${pad.l} pads about ${pad.v}% left`};
+  const B=m.battery||{},rest=numv(B.rest),crank=numv(B.crank),chg=numv(B.charge);
+  const rank={ok:0,att:1,fail:2};let bs=null;const bw=[];const worse=c=>{if(!bs||rank[c]>rank[bs])bs=c;};
+  if(rest!=null){worse(rest<12.0?'fail':rest<12.4?'att':'ok');bw.push(`${rest} V at rest`);}
+  if(crank!=null){worse(crank<9.6?'fail':'ok');bw.push(`${crank} V while starting`);}
+  if(bs)out.battery={s:bs,why:'battery '+bw.join(', ')};
+  if(chg!=null)out.alternator={s:(chg<13.2||chg>15)?'fail':(chg<13.5||chg>14.8)?'att':'ok',why:`${chg} V with the car running`};
+  const A=m.auction||{},AS='Auction sheet';
+  const am=numv(A.mileage),odo0=numv(i.vehicle.mileage),odo=odo0==null?null:(i.vehicle.unit==='mi'?Math.round(odo0*1.609):odo0);
+  const aProbs=[];let aWorst=null;const aRank={ok:0,att:1,fail:2};const aSet=x=>{if(!aWorst||aRank[x]>aRank[aWorst])aWorst=x;};
+  if(am!=null&&odo!=null){
+    if(odo<am-100){aSet('fail');aProbs.push(`odometer now reads ${odo.toLocaleString('en-KE')} km, less than ${am.toLocaleString('en-KE')} km at auction`);
+      out.mileage={s:'fail',src:AS,why:`odometer reads ${odo.toLocaleString('en-KE')} km, but the car showed ${am.toLocaleString('en-KE')} km at auction: the mileage was wound back`};}
+    else aSet('ok');
+  }
+  const gr=A.grade;
+  if(gr){if(gr==='0'){aSet('fail');aProbs.push('graded 0 or *** (sold damaged or as is)');}
+    else if(gr==='r'){aSet('att');aProbs.push('graded R or RA (accident repaired)');}
+    else if(['1','2','3'].includes(gr)){aSet('att');aProbs.push(`low overall grade ${gr}`);}
+    else aSet('ok');}
+  if(A.interior){if(['d','e'].includes(A.interior)){aSet('att');aProbs.push(`poor interior grade ${A.interior.toUpperCase()}`);}else aSet('ok');}
+  if(aWorst)out.auction={s:aWorst,src:AS,why:aProbs.length?aProbs.join('; '):`auction grade${gr?' '+labelOf(AUCTION_GRADES,gr):''}${am!=null&&odo!=null?`, mileage consistent (${am.toLocaleString('en-KE')} km at auction)`:''}`};
+  const S=m.scan||{},SC='Scanner';
+  const clr=numv(S.cleared);if(clr!=null)out.obd_cleared={s:clr<100?'fail':clr<500?'att':'ok',src:SC,why:`codes cleared ${clr} km ago`};
+  const cc=numv(S.coldCoolant),ia=numv(S.coldIat);if(cc!=null&&ia!=null){const d=cc-ia;out.cold_arrival={s:d>20?'fail':d>10?'att':'ok',src:SC,why:`coolant ${cc} °C against intake air ${ia} °C at first start`};}
+  const wc=numv(S.warmCoolant);if(wc!=null)out.live_coolant={s:wc>110?'fail':(wc>105||wc<75)?'att':'ok',src:SC,why:`coolant ${wc} °C when warm`};
+  const ir=numv(S.idle);if(ir!=null)out.idle_rpm={s:(ir<500||ir>1200)?'att':'ok',src:SC,why:`warm idle ${ir} rpm`};
+  const trims=[numv(S.ltft1),numv(S.ltft2)].filter(x=>x!=null);
+  if(trims.length){const w=Math.max(...trims.map(Math.abs));out.fuel_trims={s:w>20?'fail':w>10?'att':'ok',src:SC,why:`long-term fuel trim ${trims.map(x=>(x>0?'+':'')+x+'%').join(' and ')}`};}
+  CTRL.forEach(g=>{const st=ctrlStatus(i,g);if(!st.worst||(!st.n&&!st.probs.length))return;
+    out[g.item]={s:st.worst,src:g.title,why:st.probs.length?st.probs.join('; '):`${st.n} checked, all working`};});
+  const Lv=m.lights||{};
+  if(Object.keys(Lv).some(k=>Lv[k])){const o=lightsOut(i);const n=Object.keys(Lv).filter(k=>Lv[k]==='ok').length;
+    out.lights=o.length?{s:o.some(x=>x.safe)?'fail':'att',src:'Light check',why:'not working: '+o.map(x=>x.label.charAt(0).toLowerCase()+x.label.slice(1)).join(', ')}:{s:'ok',src:'Light check',why:`${n} light${n===1?'':'s'} checked, all working`};}
+  const FL=m.fluids||{},FC='Fluid check';const dsl=i.vehicle.fuel==='diesel';
+  if(FL.oil){const r={amber:['ok','oil is golden or amber (fresh)'],brown:['ok','oil is brown (in normal use)'],black:dsl?['ok','oil is black, which is normal for a diesel']:['att','oil is black: it is due for a change'],milky:['fail','oil is milky or creamy: coolant may be mixing with the oil (head gasket)'],gritty:['fail','oil is gritty or has metal flakes: internal wear'],fuel:['att','oil is thin and smells of fuel: fuel is getting into the oil']}[FL.oil];if(r)out.oil={s:r[0],src:FC,why:r[1]};}
+  if(FL.atf){const r={red:['ok','gearbox fluid is bright red or pink'],clean:['ok','gearbox fluid is clean'],lightbrown:['att','gearbox fluid is light brown or dull: it is due for a change'],dark:['fail','gearbox fluid is dark brown or black: the gearbox may be worn'],burnt:['fail','gearbox fluid smells burnt: the clutches inside may be worn'],milky:['fail','gearbox fluid is milky pink: coolant may be leaking into the gearbox']}[FL.atf];if(r)out.atf={s:r[0],src:FC,why:r[1]};}
+  if(FL.coolant){const r={clean:['ok','coolant is clean and bright'],rusty:['att','coolant is rusty or brown: the cooling system needs a flush'],oily:['fail','coolant has an oily film or sludge: oil may be getting into the coolant (head gasket or oil cooler)'],milky:['fail','coolant is milky: oil may be mixing with the coolant']}[FL.coolant];if(r)out.coolant={s:r[0],src:FC,why:r[1]};}
+  if(FL.brake){const r={clear:['ok','brake fluid is clear to light amber'],amber:['att','brake fluid is dark amber: it is due for a change'],black:['fail','brake fluid is dark brown or black: replace it now']}[FL.brake];if(r)out.brake_fluid={s:r[0],src:FC,why:r[1]};}
+  const D=i.damage||[];const cnt=f=>D.filter(f).length;
+  const ds=cnt(d=>d.type==='dent'||d.type==='scratch');if(ds)out.dents={s:'att',src:'Damage map',why:`${ds} dent${ds===1?'':'s'} or scratch${ds===1?'':'es'} marked`};
+  const rs=cnt(d=>d.type==='rust');if(rs)out.rust={s:'att',src:'Damage map',why:`${rs} rust spot${rs===1?'':'s'} marked`};
+  const ps=cnt(d=>d.type==='paint');if(ps)out.paint={s:'att',src:'Damage map',why:`${ps} repainted area${ps===1?'':'s'} marked`};
+  const gs=cnt(d=>d.type==='crack'&&/Windscreen|Rear window/.test(zoneName(d.x,d.y)));if(gs)out.glass={s:'att',src:'Damage map',why:`${gs} crack${gs===1?'':'s'} or chip${gs===1?'':'s'} on the glass marked`};
+  return out;
+}
+/* Sets suggested ratings on checks the inspector has not rated by hand. */
+function applySuggestions(){
+  const sg=suggestions(cur),changed=[];
+  const vis=new Set(visibleSections(cur.vehicle).flatMap(s=>s.items.map(it=>it.id)));
+  Object.keys(ITEM).forEach(id=>{
+    const r=cur.results[id],x=sg[id];
+    if(x&&vis.has(id)){
+      if(!r||!r.s||r.auto){if(!r||r.s!==x.s||!r.auto){const rr=r||(cur.results[id]={});rr.s=x.s;rr.auto=true;changed.push(id);}}
+    }else if(r&&r.auto){delete r.s;delete r.auto;changed.push(id);}
+  });
+  return {sg,changed};
+}
+function onMeasure(){
+  const before=Object.keys(SG);const {sg,changed}=applySuggestions();SG=sg;
+  new Set([...before,...Object.keys(sg),...changed]).forEach(id=>refreshItem(id));
+}
+function mInput(path,label,o={}){
+  const v=getPath(cur.meas,path);
+  return `<input type="text" inputmode="${o.im||'decimal'}" data-m="${path}" value="${esc(v==null?'':v)}" aria-label="${esc(label)}"${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.max?` maxlength="${o.max}"`:''} autocomplete="off">`;
+}
+function mLabel(path,label,o){return `<label>${label}${mInput(path,label,o)}</label>`;}
+function measureHTML(sid){
+  if(sid==='tyres')return `<div class="meas"><p class="meas-title">Tyre measurements</p>
+    <div class="tgrid"><span></span><span class="th">Tread (mm)</span><span class="th">Pressure (psi)</span><span class="th">DOT date (WWYY)</span>
+    ${WHEELS.map(([k,l])=>`<span class="tw">${l}</span>${mInput(`tyres.${k}.tread`,`${l} tread in mm`)}${mInput(`tyres.${k}.psi`,`${l} pressure in psi`)}${mInput(`tyres.${k}.dot`,`${l} DOT date code`,{im:'numeric',max:4})}`).join('')}</div>
+    <div class="mrow">${mLabel('psiFront','Recommended front (psi)',{im:'numeric'})}${mLabel('psiRear','Recommended rear (psi)',{im:'numeric'})}</div>
+    <p class="hint">DOT date is the last 4 digits on the sidewall: 2319 means week 23 of 2019. Readings fill in the tread, age and pressure checks below, and you can still change them.</p></div>`;
+  if(sid==='brakes')return `<div class="meas"><p class="meas-title">Brake pad measurements</p>
+    <div class="mgrid">${mLabel('pads.front','Front pads left (%)',{im:'numeric',ph:'e.g. 60'})}${mLabel('pads.rear','Rear pads left (%)',{im:'numeric',ph:'e.g. 60'})}</div>
+    <p class="hint">Estimate how much pad material is left. New pads are 100%.</p></div>`;
+  if(sid==='bay')return `<div class="meas"><p class="meas-title">Battery and charging readings</p>
+    <div class="mgrid">${mLabel('battery.rest','At rest (V)',{ph:'12.6'})}${mLabel('battery.crank','While starting (V)',{ph:'10.2'})}${mLabel('battery.charge','Car running (V)',{ph:'14.2'})}</div>
+    <p class="hint">Healthy: 12.4 V or more at rest, above 9.6 V while starting, 13.5 to 14.8 V running.</p>
+    <p class="meas-title" style="margin-top:14px">Fluid colours</p>${fluidChips()}
+    <p class="hint">Wipe the dipstick on white tissue to see the true colour. Check gearbox fluid as the owner's manual says (most are checked warm, engine running, in Park). Many gearboxes have no dipstick.</p></div>`;
+  if(sid==='docs'){
+    const A=cur.meas.auction||{};
+    return `<div class="meas"><p class="meas-title">Japanese auction sheet (imports)</p>
+    <div class="mgrid">${mLabel('auction.mileage','Mileage at auction (km)',{im:'numeric'})}${mLabel('auction.date','Auction date',{im:'text',ph:'e.g. Mar 2025'})}
+    <label>Overall grade<select data-m="auction.grade">${opts(AUCTION_GRADES,A.grade||'')}</select></label>
+    <label>Interior grade<select data-m="auction.interior">${opts(INTERIOR_GRADES,A.interior||'')}</select></label></div>
+    <p class="hint">The app compares the auction mileage with today's odometer reading from Details. A lower reading today means the mileage was wound back.</p></div>`;
+  }
+  if(sid==='elec')return CTRL.map(ctrlBox).join('')+lightsBox();
+  if(sid==='scan'){
+    const f=cur.vehicle.fuel,ice=f!=='electric',pet=['petrol','hybrid','plugin'].includes(f);
+    return `<div class="meas"><p class="meas-title">Scanner live data</p>
+    <div class="mgrid">${mLabel('scan.cleared','Distance since codes cleared (km)',{im:'numeric'})}
+    ${ice?mLabel('scan.coldCoolant','Coolant temp at first start (°C)',{im:'numeric'})+mLabel('scan.coldIat','Intake air temp at first start (°C)',{im:'numeric'})+mLabel('scan.warmCoolant','Coolant temp when warm (°C)',{im:'numeric'})+mLabel('scan.idle','Warm idle speed (rpm)',{im:'numeric'}):''}
+    ${pet?mLabel('scan.ltft1','Long-term fuel trim, bank 1 (%)',{im:'text',ph:'e.g. -4'})+mLabel('scan.ltft2','Long-term fuel trim, bank 2 (%)',{im:'text',ph:'V6 or V8 only'}):''}</div>
+    <p class="hint">Plug the scanner in before the first start of the day: on a cold engine, coolant and air temperatures should be almost the same. Put the scanner's battery voltage readings in the battery box under "Under the bonnet".</p></div>`;
+  }
+  if(sid==='body')return `<div class="meas"><p class="meas-title">Damage map</p><p class="hint" style="margin-top:0">Tap the car where you see damage, then choose the type and add a note.</p><div class="dmg">${damageInner()}</div></div>`;
+  return '';
+}
+function ctrlRow(r){
+  const [k,label,opts]=r;const val=(cur.meas.ctrl||{})[k];
+  return `<div class="fluid" data-ctrl-row="${k}"><p class="lbl">${label}</p><div class="chips" role="group" aria-label="${label}">${opts.map(([v,l,sev])=>`<button type="button" class="chip ${sev==='ok'?'chip-ok':sev==='att'?'chip-att':sev==='fail'?'chip-bad':''}" data-ctrl="${k}" data-cval="${v}" aria-pressed="${val===v}">${l}</button>`).join('')}</div></div>`;
+}
+function ctrlBox(g){
+  return `<div class="meas"><p class="meas-title">${g.title}</p><p class="hint" style="margin-top:0">${g.tip}</p>
+  <p style="margin:4px 0 2px"><button type="button" class="btn-sm" data-ctrl-all="${g.id}">Mark unchecked as working</button></p>
+  ${g.rows.map(ctrlRow).join('')}</div>`;
+}
+/* Worst rating, problems and number checked for one working-check group */
+function ctrlStatus(i,g){
+  const Cv=(i.meas&&i.meas.ctrl)||{},rank={ok:0,na:0,att:1,fail:2};let worst=null,n=0;const probs=[];
+  g.rows.forEach(([k,label,opts])=>{const o=opts.find(x=>x[0]===Cv[k]);if(!o)return;
+    if(o[2]!=='na')n++;if(!worst||rank[o[2]]>rank[worst])worst=o[2];
+    if(o[2]==='att'||o[2]==='fail')probs.push(`${label} (${o[1].toLowerCase()})`);});
+  return {worst:worst==='na'?'ok':worst,n,probs};
+}
+function lightRow(L){
+  const [k,label,pair]=L;const val=(cur.meas.lights||{})[k];
+  return `<div class="fluid" data-light-row="${k}"><p class="lbl">${label}</p><div class="chips" role="group" aria-label="${label}">${LIGHT_OPTS[pair?'pair':'single'].map(([v,l])=>`<button type="button" class="chip ${v==='ok'?'chip-ok':v==='na'?'':'chip-bad'}" data-light="${k}" data-lval="${v}" aria-pressed="${val===v}">${l}</button>`).join('')}</div></div>`;
+}
+function lightsBox(){
+  return `<div class="meas"><p class="meas-title">Light check</p><p class="hint" style="margin-top:0">Have someone stand outside, or check the reflection in a window or wall. Switch each light on in turn.</p>
+  <p style="margin:4px 0 2px"><button type="button" class="btn-sm" data-lights-all>Mark unchecked lights as working</button></p>
+  ${LIGHTS.map(lightRow).join('')}
+  <p class="hint">Lights marked out fill in the "All lights work" check below.</p></div>`;
+}
+function lightsOut(i){
+  const Lv=(i.meas&&i.meas.lights)||{},out=[];
+  LIGHTS.forEach(([k,label,pair,safe])=>{const v=Lv[k];if(!v||v==='ok'||v==='na')return;const side=v==='left'?' (left)':v==='right'?' (right)':v==='both'?' (both sides)':'';out.push({label:label+side,safe});});
+  return out;
+}
+function fluidKeys(){
+  const v=cur.vehicle,k=[];if(v.fuel!=='electric')k.push('oil');
+  if(['automatic','cvt','dct'].includes(v.transmission))k.push('atf');
+  k.push('coolant','brake');return k;
+}
+function chipGroup(key){
+  const F=FLUIDS[key],val=(cur.meas.fluids||{})[key];
+  return `<div class="fluid" data-fluid-group="${key}"><p class="lbl">${F.label}</p><div class="chips" role="group" aria-label="${F.label} colour">${F.opts.map(([k,l,c])=>`<button type="button" class="chip" data-fluid="${key}" data-val="${k}" aria-pressed="${val===k}"><span class="sw" style="background:${c}"></span>${l}</button>`).join('')}</div></div>`;
+}
+function fluidChips(){return fluidKeys().map(chipGroup).join('');}
+function fluidLabel(key,val){const o=FLUIDS[key].opts.find(x=>x[0]===val);return o?o[1]:'';}
+function zoneName(x,y){
+  const rx=(x-45)/110,ry=(y-18)/364;const side=rx<0.3?'left':rx>0.7?'right':'';
+  const bands=[[0.07,'Front bumper','Front bumper'],[0.275,'Bonnet','Front wing'],[0.37,'Windscreen','Front wing'],[0.52,'Roof','Front door'],[0.69,'Roof','Rear door'],[0.77,'Rear window','Rear quarter panel'],[0.93,'Boot lid','Rear quarter panel'],[9,'Rear bumper','Rear bumper']];
+  const b=bands.find(z=>ry<z[0]);return side?`${b[2]}, ${side}`:b[1];
+}
+function carSVG(list,interactive){
+  const ink='#1D2731',soft='#C5CDD3',glass='#DCE6EE';
+  return `<svg class="car-svg" viewBox="0 0 200 400" ${interactive?'data-map role="img" aria-label="Car seen from above. Tap to mark damage."':'role="img" aria-label="Damage map"'} xmlns="http://www.w3.org/2000/svg">
+  <text class="lbl" x="100" y="11" text-anchor="middle">Front</text><text class="lbl" x="100" y="397" text-anchor="middle">Rear</text>
+  <text class="lbl" transform="translate(13 200) rotate(-90)" text-anchor="middle">Left</text><text class="lbl" transform="translate(187 200) rotate(90)" text-anchor="middle">Right</text>
+  <g fill="#3A4752"><rect x="35" y="64" width="12" height="46" rx="4"/><rect x="153" y="64" width="12" height="46" rx="4"/><rect x="35" y="290" width="12" height="46" rx="4"/><rect x="153" y="290" width="12" height="46" rx="4"/></g>
+  <g fill="#fff" stroke="${ink}" stroke-width="2"><rect x="31" y="140" width="16" height="9" rx="4"/><rect x="153" y="140" width="16" height="9" rx="4"/></g>
+  <rect x="45" y="18" width="110" height="364" rx="44" fill="#fff" stroke="${ink}" stroke-width="2.5"/>
+  <path d="M58 44H142M58 356H142M72 46L66 116M128 46L134 116M62 300L66 352M138 300L134 352" stroke="${soft}" stroke-width="1.5" fill="none"/>
+  <path d="M60 118H140L131 152H69Z" fill="${glass}" stroke="${ink}" stroke-width="2"/>
+  <rect x="69" y="152" width="62" height="116" rx="6" fill="#fff" stroke="${ink}" stroke-width="2"/>
+  <path d="M69 268H131L138 298H62Z" fill="${glass}" stroke="${ink}" stroke-width="2"/>
+  <path d="M56 124L66 154V264L58 292M144 124L134 154V264L142 292" fill="none" stroke="#9FB2C2" stroke-width="5" stroke-linecap="round"/>
+  <path d="M45 210H66M134 210H155M45 152H57M143 152H155M45 270H58M142 270H155" stroke="${ink}" stroke-width="1.5"/>
+  <rect x="54" y="23" width="24" height="9" rx="4" fill="#F2B705"/><rect x="122" y="23" width="24" height="9" rx="4" fill="#F2B705"/>
+  <rect x="54" y="368" width="24" height="8" rx="3" fill="#C0392B"/><rect x="122" y="368" width="24" height="8" rx="3" fill="#C0392B"/>
+  ${list.map((d,n)=>`<g><circle cx="${d.x}" cy="${d.y}" r="10" fill="${(DMG[d.type]||DMG.other)[1]}" stroke="#fff" stroke-width="2"/><text x="${d.x}" y="${d.y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="Barlow,sans-serif">${n+1}</text></g>`).join('')}
+  </svg>`;
+}
+function dmgRow(d,n){
+  const c=(DMG[d.type]||DMG.other)[1];
+  return `<div class="dmg-row"><span class="dnum" style="background:${c}">${n+1}</span><div class="dmg-fields"><p class="dzone">${esc(zoneName(d.x,d.y))}</p>
+  <select data-dmg="${n}" data-dk="type" aria-label="Damage ${n+1} type">${opts(Object.entries(DMG).map(([k,v])=>[k,v[0]]),d.type)}</select>
+  <input type="text" data-dmg="${n}" data-dk="note" value="${esc(d.note||'')}" placeholder="Note, e.g. 5 cm dent" aria-label="Damage ${n+1} note"></div>
+  <button type="button" class="btn-sm btn-del" data-del-dmg="${n}" aria-label="Remove damage ${n+1}">Remove</button></div>`;
+}
+function damageInner(){
+  return `<div class="dmg-map">${carSVG(cur.damage,true)}</div><div class="dmg-list">${cur.damage.length?cur.damage.map(dmgRow).join(''):'<p class="empty">No damage marked.</p>'}</div>`;
+}
+function refreshDamage(){const el=app.querySelector('.dmg');if(el)el.innerHTML=damageInner();}
+function measReportHTML(){
+  const m=cur.meas||{},T=m.tyres||{},ref=refDate(cur);let h='';
+  const rows=WHEELS.filter(([k])=>{const t=T[k]||{};return String(t.tread||'')+(t.psi||'')+(t.dot||'');});
+  if(rows.length){
+    h+=`<table class="r-table"><thead><tr><th>Tyre</th><th class="num">Tread</th><th class="num">Pressure</th><th class="num">Age</th></tr></thead><tbody>${rows.map(([k,l])=>{const t=T[k]||{};const a=tyreAge(t.dot,ref);
+      return `<tr><td>${l}</td><td class="num">${t.tread?esc(t.tread)+' mm':''}</td><td class="num">${t.psi?esc(t.psi)+' psi':''}</td><td class="num">${a?(a.age<1?'Under 1 year':Math.floor(a.age)+' yr')+` (${esc(t.dot)})`:esc(t.dot||'')}</td></tr>`;}).join('')}</tbody></table>`;
+    if(m.psiFront||m.psiRear)h+=`<p class="hint">Recommended pressure: front ${esc(m.psiFront||m.psiRear)} psi, rear ${esc(m.psiRear||m.psiFront)} psi.</p>`;
+  }
+  const A=m.auction||{};const auc=(A.mileage||A.date||A.grade||A.interior)?`<div><dt>Auction sheet</dt><dd>${[A.grade?'Grade '+esc(labelOf(AUCTION_GRADES,A.grade)):'',A.interior?'interior '+esc(A.interior.toUpperCase()):'',A.mileage?esc(Number(A.mileage).toLocaleString('en-KE'))+' km':'',A.date?esc(A.date):''].filter(Boolean).join(', ')}</dd></div>`:'';
+  const P=m.pads||{},B=m.battery||{};const dl=(k,v)=>v?`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`:'';
+  const other=auc+dl('Front brake pads',P.front?P.front+'% left':'')+dl('Rear brake pads',P.rear?P.rear+'% left':'')+dl('Battery at rest',B.rest?B.rest+' V':'')+dl('Battery while starting',B.crank?B.crank+' V':'')+dl('Charging voltage',B.charge?B.charge+' V':'');
+  const S=m.scan||{};
+  const scan=dl('Distance since codes cleared',S.cleared?S.cleared+' km':'')+dl('Coolant at first start',S.coldCoolant?S.coldCoolant+' °C':'')+dl('Intake air at first start',S.coldIat?S.coldIat+' °C':'')+dl('Coolant when warm',S.warmCoolant?S.warmCoolant+' °C':'')+dl('Warm idle speed',S.idle?S.idle+' rpm':'')+dl('Long-term fuel trim, bank 1',S.ltft1?S.ltft1+'%':'')+dl('Long-term fuel trim, bank 2',S.ltft2?S.ltft2+'%':'');
+  if(other)h+=`<dl class="r-dl" style="margin-top:10px">${other}</dl>`;
+  if(scan)h+=`<h4 style="margin-top:14px">Scanner readings</h4><dl class="r-dl">${scan}</dl>`;
+  CTRL.forEach(g=>{const st=ctrlStatus(cur,g);if(!st.worst||(!st.n&&!st.probs.length))return;
+    h+=`<h4 style="margin-top:14px">${g.title}</h4><p class="r-notes" style="font-size:.9rem">${st.probs.length?`Problems: ${esc(st.probs.join('; '))}.`:`All ${st.n} checked are working.`}</p>`;});
+  const lo=lightsOut(cur),Lv=m.lights||{},lchk=Object.keys(Lv).filter(k=>Lv[k]&&Lv[k]!=='na').length;
+  if(lchk)h+=`<h4 style="margin-top:14px">Light check</h4><p class="r-notes" style="font-size:.9rem">${lo.length?`Not working: ${esc(lo.map(x=>x.label).join(', '))}.`:`All ${lchk} lights checked are working.`}</p>`;
+  const FL=m.fluids||{};const fl=Object.keys(FLUIDS).filter(k=>FL[k]).map(k=>`<div><dt>${FLUIDS[k].label}</dt><dd><span class="sw" style="background:${(FLUIDS[k].opts.find(o=>o[0]===FL[k])||[])[2]}"></span> ${esc(fluidLabel(k,FL[k]))}</dd></div>`).join('');
+  if(fl)h+=`<h4 style="margin-top:14px">Fluid condition</h4><dl class="r-dl">${fl}</dl>`;
+  return h?`<h3>Measurements</h3>${h}`:'';
+}
+function dmgReportHTML(){
+  if(!cur.damage.length)return '';
+  return `<h3>Body damage</h3><div class="r-dmg">${carSVG(cur.damage,false)}<table class="r-table"><thead><tr><th>No.</th><th>Area</th><th>Damage</th></tr></thead><tbody>${cur.damage.map((d,n)=>`<tr><td><span class="dnum" style="background:${(DMG[d.type]||DMG.other)[1]}">${n+1}</span></td><td>${esc(zoneName(d.x,d.y))}</td><td>${(DMG[d.type]||DMG.other)[0]}${d.note&&d.note.trim()?`: ${esc(d.note.trim())}`:''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---------- Saving ---------- */
+let saveT=null,pending=false;
+function setSave(t){const el=$('#saveState');if(el)el.textContent=t;}
+function touch(){if(!cur)return;cur.updatedAt=Date.now();pending=true;setSave('Saving…');clearTimeout(saveT);saveT=setTimeout(saveNow,500);}
+async function saveNow(){
+  clearTimeout(saveT);saveT=null;
+  if(!pending||!cur)return;pending=false;
+  try{await DB.put(cur);setSave('Saved');scheduleSync();}
+  catch(e){setSave('Not saved');toast('Could not save. The phone may be out of space; remove some photos.');}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow();});
+window.addEventListener('pagehide',saveNow);
+
+/* ---------- Photos ---------- */
+function compress(file,max=1280,q=0.72,type='image/jpeg'){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file);const img=new Image();
+    img.onload=()=>{
+      let w=img.naturalWidth,h=img.naturalHeight;const s=Math.min(1,max/Math.max(w,h));
+      w=Math.round(w*s);h=Math.round(h*s);
+      const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url);res(c.toDataURL(type,q));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('unreadable'));};
+    img.src=url;
+  });
+}
+function photoBlock(key,arr){
+  return `<div class="photos" data-photos="${esc(key)}">${(arr||[]).map((src,i)=>`<figure class="ph"><img src="${src}" alt="Photo ${i+1}"><button type="button" class="ph-del" data-del-photo="${esc(key)}" data-idx="${i}" aria-label="Remove photo ${i+1}">×</button></figure>`).join('')}<label class="ph-add"><input type="file" accept="image/*" multiple data-photo="${esc(key)}"><span>Add photo</span></label></div>`;
+}
+
+/* ---------- Form helpers ---------- */
+function field(label,path,val,o={}){
+  const id='f-'+path.replace(/\./g,'-');
+  return `<div class="f"><label for="${id}">${label}</label><input id="${id}" data-f="${path}" type="${o.type||'text'}" value="${esc(val)}"${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.list?` list="${o.list}"`:''}${o.inputmode?` inputmode="${o.inputmode}"`:''}${o.cls?` class="${o.cls}"`:''} autocomplete="off"></div>`;
+}
+function select(label,path,val,list){
+  const id='f-'+path.replace(/\./g,'-');
+  return `<div class="f"><label for="${id}">${label}</label><select id="${id}" data-f="${path}">${opts(list,val)}</select></div>`;
+}
+
+/* ---------- Views: inspection ---------- */
+function insHead(){
+  const v=cur.vehicle;
+  return `<span class="plate${v.reg?'':' none'}">${esc(v.reg||'No plate')}</span><div><p class="car">${esc(carName()||'New vehicle')}</p><p class="ref">${esc(cur.ref)}</p></div><span class="save" id="saveState">Saved</span>`;
+}
+function renderInspection(){
+  SG=suggestions(cur);
+  app.innerHTML=`<div class="ins-head" id="insHead">${insHead()}</div>
+  <nav class="steps" aria-label="Inspection steps">${STEPS.map((s,n)=>`<a href="#/i/${cur.id}/${s}"${s===step?' aria-current="step"':''}><b>${n+1}</b>${STEP_LABEL[s]}</a>`).join('')}</nav>
+  <div id="stepBody">${({details:viewDetails,checklist:viewChecklist,findings:viewFindings,report:viewReport})[step]()}</div>`;
+  if(pending)setSave('Saving…');
+  if(step==='report')initSigPads();
+}
+function shotsHTML(){
+  const n=SHOTS.filter(([k])=>cur.shots[k]).length;
+  return `<p class="hint" style="margin:0 0 8px">${n} of ${SHOTS.length} taken</p><div class="shots">${SHOTS.map(([k,l])=>{const src=cur.shots[k];
+    return src?`<figure class="shot"><img src="${src}" alt="${l}"><figcaption>${l}</figcaption><button type="button" class="ph-del" data-del-shot="${k}" aria-label="Remove the ${l.toLowerCase()} photo">×</button></figure>`
+      :`<label class="shot shot-empty"><input type="file" accept="image/*" data-shot="${k}"><span>${l}</span><small>Tap to add</small></label>`;}).join('')}</div>`;
+}
+function viewDetails(){
+  const j=cur.job,v=cur.vehicle;
+  return `<section class="panel"><h2>Customer and job</h2><div class="grid">
+    ${field('Customer name','job.customer',j.customer)}
+    ${field('Customer phone','job.phone',j.phone,{type:'tel',ph:'0712 345 678'})}
+    ${field('Location','job.location',j.location)}
+    ${field('Date','job.date',j.date,{type:'date'})}
+    ${field('Inspector','job.inspector',j.inspector)}
+    ${select('Purpose','job.purpose',j.purpose,PURPOSES.map(p=>[p,p]))}
+  </div></section>
+  <section class="panel"><h2>Vehicle</h2><div class="grid">
+    ${field('Make','vehicle.make',v.make,{list:'makes',ph:'Start typing, e.g. Toyota'})}
+    ${field('Model','vehicle.model',v.model,{ph:'e.g. Fielder'})}
+    ${field('Year','vehicle.year',v.year,{type:'number',inputmode:'numeric',ph:'e.g. 2016'})}
+    ${field('Registration','vehicle.reg',v.reg,{cls:'upper',ph:'KDA 123A'})}
+    ${field('Chassis number (VIN)','vehicle.vin',v.vin,{cls:'upper'})}
+    ${field('Engine number','vehicle.engineNo',v.engineNo,{cls:'upper'})}
+    <div class="f"><label for="f-vehicle-mileage">Mileage</label><div class="row"><input id="f-vehicle-mileage" data-f="vehicle.mileage" type="number" inputmode="numeric" min="0" value="${esc(v.mileage)}"><select data-f="vehicle.unit" aria-label="Mileage unit">${opts([['km','km'],['mi','miles']],v.unit)}</select></div></div>
+    ${field('Engine size (cc)','vehicle.cc',v.cc,{type:'number',inputmode:'numeric'})}
+    ${select('Fuel','vehicle.fuel',v.fuel,FUELS)}
+    ${select('Gearbox','vehicle.transmission',v.transmission,TRANS)}
+    ${select('Drive','vehicle.drive',v.drive,DRIVES)}
+    ${select('Body type','vehicle.body',v.body,BODIES)}
+    ${field('Colour','vehicle.colour',v.colour)}
+  </div><p class="hint">Fuel, gearbox, drive and body type decide which checks appear in the checklist.</p></section>
+  <section class="panel"><h2>Vehicle photos</h2><p class="hint" style="margin-top:0">Take the standard set so every report shows the same views.</p>
+    <div id="shots">${shotsHTML()}</div>
+    <p class="lbl" style="margin-top:14px">More photos</p>${photoBlock('general',cur.photos)}</section>
+  <div class="next"><a class="btn" href="#/i/${cur.id}/checklist">Next: checklist</a></div>`;
+}
+function progressHTML(){
+  const t=tally(cur);const pct=t.total?Math.round(100*t.checked/t.total):0;
+  return `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${t.total}" aria-valuenow="${t.checked}" aria-label="Checks done"><span style="width:${pct}%"></span></div><p>${t.checked} of ${t.total} checked${t.att?`, ${t.att} attention`:''}${t.fail?`, ${t.fail} fail`:''}</p>`;
+}
+function viewChecklist(){
+  const v=cur.vehicle;
+  return `<div class="progress-wrap" id="prog">${progressHTML()}</div>
+  <p class="hint" style="margin-top:0">Showing checks for a ${esc(labelOf(FUELS,v.fuel).toLowerCase())}, ${esc(labelOf(TRANS,v.transmission))} gearbox, ${esc(labelOf(DRIVES,v.drive))} ${esc(labelOf(BODIES,v.body||'car').toLowerCase())}. <a href="#/i/${cur.id}/details">Change</a></p>
+  ${visibleSections(v).map(sectionHTML).join('')}
+  <div class="next"><a class="btn" href="#/i/${cur.id}/findings">Next: findings</a></div>`;
+}
+function secHead(s){
+  let c=0,a=0,f=0;
+  s.items.forEach(it=>{const r=cur.results[it.id];if(r&&r.s){c++;if(r.s==='att')a++;if(r.s==='fail')f++;}});
+  return `<span class="sec-title">${esc(s.t)}</span><span class="sec-meta">${a?`<span class="pill att">${a} attention</span>`:''}${f?`<span class="pill fail">${f} fail</span>`:''}<span>${c}/${s.items.length}</span></span>`;
+}
+function sectionHTML(s){
+  return `<details class="sec" data-sec="${s.id}"${openSecs.has(s.id)?' open':''}><summary>${secHead(s)}</summary><div class="items">${measureHTML(s.id)}${s.items.map(rowHTML).join('')}</div><div class="sec-foot"><button type="button" class="btn-sm" data-sec-ok="${s.id}">Mark unchecked as OK</button></div></details>`;
+}
+function rowHTML(it){
+  const r=cur.results[it.id]||{};const open=openNotes.has(it.id);
+  const has=(r.note&&r.note.trim())||(r.photos&&r.photos.length);
+  return `<div class="item${r.s?' is-'+r.s:''}" data-item="${it.id}">
+    <div class="item-top"><div class="item-text"><p class="item-label">${esc(it.t)}${it.crit?'<span class="key" title="A fail here is a serious problem">Key check</span>':''}</p>${it.h?`<p class="item-hint">${esc(it.h)}</p>`:''}</div>
+    <button type="button" class="note-btn${has?' has':''}" data-note-toggle="${it.id}" aria-expanded="${open}">${has?'Note added':'Add note'}</button></div>
+    <div class="seg" role="group" aria-label="${esc(it.t)}">${['ok','att','fail','na'].map(s=>`<button type="button" class="st st-${s}" data-st="${s}" data-item="${it.id}" aria-pressed="${r.s===s}">${STATUS[s]}</button>`).join('')}</div>
+    ${SG[it.id]?`<p class="sugg">${SG[it.id].src||'Measured'}: ${esc(SG[it.id].why)}. ${r.s===SG[it.id].s?`Rated ${STATUS[r.s]}${r.auto?' from the reading':''}.`:`Suggests ${STATUS[SG[it.id].s]}. <button type="button" class="link-btn" data-apply="${it.id}" data-apply-st="${SG[it.id].s}">Use ${STATUS[SG[it.id].s]}</button>`}</p>`:''}
+    ${open?`<div class="note"><label class="sr" for="n-${it.id}">Note for ${esc(it.t)}</label><textarea id="n-${it.id}" data-note="${it.id}" rows="2" placeholder="What did you find?">${esc(r.note||'')}</textarea>${photoBlock('item:'+it.id,r.photos)}</div>`:''}
+  </div>`;
+}
+function visSec(id){return visibleSections(cur.vehicle).find(s=>s.id===id);}
+function refreshItem(id,focusSt){
+  const el=app.querySelector(`.item[data-item="${id}"]`);if(!el)return;
+  const tmp=document.createElement('div');tmp.innerHTML=rowHTML(ITEM[id]);const nu=tmp.firstElementChild;el.replaceWith(nu);
+  const sid=SECTION_OF[id];const sum=app.querySelector(`details[data-sec="${sid}"]>summary`);const s=visSec(sid);
+  if(sum&&s)sum.innerHTML=secHead(s);
+  const p=$('#prog');if(p)p.innerHTML=progressHTML();
+  if(focusSt){const b=nu.querySelector(`[data-st="${focusSt}"]`);if(b)b.focus({preventScroll:true});}
+}
+function refreshSection(sid){
+  const el=app.querySelector(`details[data-sec="${sid}"]`);const s=visSec(sid);if(!el||!s)return;
+  const tmp=document.createElement('div');tmp.innerHTML=sectionHTML(s);el.replaceWith(tmp.firstElementChild);
+  const p=$('#prog');if(p)p.innerHTML=progressHTML();
+}
+function verdictCard(t){
+  const v=verdictOf(cur,t);if(!v)return '';
+  const V=VERDICTS[v];const pre=cur.job.purpose===PURPOSES[0];
+  return `<div class="verdict v-${v}"><p class="v-label">${V.label}</p><p class="v-text">${pre?V.buy:V.other}</p><p class="v-counts">${t.ok} OK, ${t.att} attention, ${t.fail} fail${t.unchecked?`, ${t.unchecked} not checked`:''}</p></div>`;
+}
+function recCard(it){
+  const r=cur.results[it.id];const rec=effRec(it);
+  return `<div class="rec ${r.s==='fail'?'is-fail':'is-att'}">
+    <p class="rec-item"><span class="pill ${r.s}">${STATUS[r.s]}</span> ${esc(it.t)}</p>
+    ${SG[it.id]?`<p class="rec-note">${SG[it.id].src||'Measured'}: ${esc(SG[it.id].why)}</p>`:''}${r.note&&r.note.trim()?`<p class="rec-note">${esc(r.note)}</p>`:''}
+    <label>Recommendation<textarea data-rec="${it.id}" data-rk="text" rows="2">${esc(rec.text)}</textarea></label>
+    <div class="row2"><label>Priority<select data-rec="${it.id}" data-rk="priority">${opts(Object.entries(PRIORITY),rec.priority)}</select></label>
+    <label>Cost (${esc(settings.currency||'KSh')})<input type="number" inputmode="numeric" min="0" data-rec="${it.id}" data-rk="cost" value="${esc(rec.cost)}"></label></div>
+  </div>`;
+}
+function xrecCard(x,n){
+  return `<div class="rec is-extra">
+    <label>Work needed<textarea data-xrec="${n}" data-rk="text" rows="2" placeholder="e.g. Full service with oil, filters and plugs">${esc(x.text||'')}</textarea></label>
+    <div class="row2"><label>Priority<select data-xrec="${n}" data-rk="priority">${opts(Object.entries(PRIORITY),x.priority||'soon')}</select></label>
+    <label>Cost (${esc(settings.currency||'KSh')})<input type="number" inputmode="numeric" min="0" data-xrec="${n}" data-rk="cost" value="${esc(x.cost||'')}"></label></div>
+    <div class="rec-foot"><button type="button" class="btn-sm btn-del" data-del-xrec="${n}">Remove</button></div>
+  </div>`;
+}
+function afterHTML(){return afterSteps(cur).map(s=>`<label class="check after-item"><input type="checkbox" data-after="${s.id}"${cur.after.off[s.id]?'':' checked'}><span>${esc(s.text)}</span></label>`).join('');}
+function afterExtraHTML(x,n){return `<div class="rec is-extra"><label>Your step<textarea data-after-x="${n}" rows="2" placeholder="e.g. Replace the front shock absorbers within 3 months">${esc(x.text||'')}</textarea></label><div class="rec-foot"><button type="button" class="btn-sm btn-del" data-del-after="${n}">Remove</button></div></div>`;}
+function viewFindings(){
+  const t=tally(cur);const av=autoVerdict(t);
+  return `<section class="panel"><h2>Result</h2>
+    ${t.ok+t.att+t.fail===0?'<p class="empty">Rate at least one check to get a result.</p>':''}
+    <div id="verdictBox">${verdictCard(t)}</div>
+    ${select('Overall result','verdict',cur.verdict,[['',av?`Automatic (${VERDICTS[av].label})`:'Automatic'],['good',VERDICTS.good.label],['repairs',VERDICTS.repairs.label],['avoid',VERDICTS.avoid.label]])}
+    <p class="hint">Automatic: a failed key check gives "Serious problems". Any other fail, or 5 or more items needing attention, gives "Needs repairs".</p>
+  </section>
+  <section class="panel"><h2>Recommendations</h2>
+    ${t.flagged.length?'<p class="hint" style="margin-top:0">Each suggestion is a starting point. Edit it to match what you found.</p>':'<p class="empty">Nothing marked Attention or Fail yet. Those items appear here with a suggested fix.</p>'}
+    <div class="recs">${t.flagged.map(recCard).join('')}</div>
+    <h3>Other work</h3>
+    <div class="recs" id="xrecs">${cur.extraRecs.map(xrecCard).join('')}</div>
+    <p style="margin-top:10px"><button type="button" class="btn-sm" data-add-xrec>Add recommendation</button></p>
+    <p class="total">Estimated cost: <b id="totalCost">${money(totalCost())}</b></p>
+  </section>
+  ${cur.job.purpose===PURPOSES[0]?`<section class="panel"><h2>Price advice</h2><div class="grid">
+    <div class="f"><label for="f-price-asking">Asking price (${esc(settings.currency||'KSh')})</label><input id="f-price-asking" data-f="price.asking" type="number" inputmode="numeric" min="0" value="${esc(cur.price.asking)}"></div>
+    <div class="f"><label for="f-price-value">Market value, if known (${esc(settings.currency||'KSh')})</label><input id="f-price-value" data-f="price.value" type="number" inputmode="numeric" min="0" value="${esc(cur.price.value)}"></div>
+    </div><div id="priceBox">${priceAdviceHTML()}</div></section>`:''}
+  <section class="panel"><h2 id="afterTitle">${afterTitle(cur,false)}</h2>
+    <p class="hint" style="margin-top:0">First steps once the car is theirs, suggested from this car and your findings. Untick any that do not apply, or add your own.</p>
+    <div class="after" id="afterList">${afterHTML()}</div>
+    <div class="recs" id="afterExtra">${cur.after.extra.map(afterExtraHTML).join('')}</div>
+    <p style="margin-top:10px"><button type="button" class="btn-sm" data-add-after>Add a step</button></p>
+  </section>
+  <section class="panel"><h2>Inspection fee</h2><div class="grid">
+    <div class="f"><label for="f-pay-fee">Fee (${esc(settings.currency||'KSh')})</label><input id="f-pay-fee" data-f="pay.fee" type="number" inputmode="numeric" min="0" value="${esc(cur.pay.fee)}"></div>
+    ${select('Payment','pay.status',cur.pay.status,PAY)}
+    ${field('M-Pesa code (if paid by M-Pesa)','pay.code',cur.pay.code,{cls:'upper',ph:'e.g. SLK4H7XQ2M'})}
+    </div>${!settings.mpesaNo?'<p class="hint">Add your till or paybill number in Settings so unpaid reports show how to pay.</p>':''}</section>
+  <section class="panel"><h2><label for="f-notes">Comments for the customer</label></h2>
+    <textarea id="f-notes" data-f="notes" rows="5" placeholder="Overall condition, what to do first, price advice">${esc(cur.notes)}</textarea>
+  </section>
+  <div class="next"><a class="btn" href="#/i/${cur.id}/report">Next: report</a></div>`;
+}
+
+/* ---------- Report ---------- */
+function reportHTML(){
+  const t=tally(cur),v=verdictOf(cur,t),V=v&&VERDICTS[v],veh=cur.vehicle,j=cur.job,S=settings;
+  const pre=j.purpose===PURPOSES[0];
+  const rated=t.ok+t.att+t.fail;
+  const w=n=>rated?(100*n/rated).toFixed(1):0;
+  const dl=(k,val)=>val?`<div><dt>${k}</dt><dd>${esc(val)}</dd></div>`:'';
+  const recs=allRecs();const tc=totalCost();
+  const secs=visibleSections(veh);const sg=suggestions(cur);
+  const checks=secs.map(s=>{
+    const rows=s.items.filter(it=>{const r=cur.results[it.id];return cur.reportAll?true:(r&&(r.s==='att'||r.s==='fail'));});
+    if(!rows.length)return '';
+    return `<div class="r-sec"><h4>${esc(s.t)}</h4>${rows.map(it=>{
+      const r=cur.results[it.id]||{};const st=r.s;
+      return `<div class="r-row"><div class="r-row-top"><span>${esc(it.t)}</span><span class="pill ${st||'none'}">${st?STATUS[st]:'Not checked'}</span></div>${sg[it.id]&&st&&st!=='na'?`<p class="r-note">${sg[it.id].src||'Measured'}: ${esc(sg[it.id].why)}</p>`:''}${r.note&&r.note.trim()?`<p class="r-note">${esc(r.note)}</p>`:''}${r.photos&&r.photos.length?`<div class="r-thumbs">${r.photos.map(p=>`<img src="${p}" alt="">`).join('')}</div>`:''}</div>`;
+    }).join('')}</div>`;
+  }).join('');
+  return `<article class="report" id="report">
+    <header class="r-head">
+      <div class="r-biz">${S.logo?`<img class="r-logo" src="${S.logo}" alt="">`:''}<p class="r-bizname">${esc(S.business||'Vehicle inspection')}</p>${[S.phone,S.email,S.location].filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')}</div>
+      <div class="r-meta"><p class="r-title">Vehicle inspection report</p><p>${esc(cur.ref)}</p><p>${esc(fmtDate(j.date))}</p><p>${esc(j.purpose)}</p></div>
+    </header>
+    <div class="r-car"><span class="plate${veh.reg?'':' none'}">${esc(veh.reg||'No plate')}</span><p class="r-carname">${esc(carName()||'Vehicle')}</p></div>
+    <dl class="r-dl">
+      ${dl('Mileage',veh.mileage?`${Number(veh.mileage).toLocaleString('en-KE')} ${veh.unit==='mi'?'miles':'km'}`:'')}
+      ${dl('Fuel',labelOf(FUELS,veh.fuel))}${dl('Gearbox',labelOf(TRANS,veh.transmission))}${dl('Drive',labelOf(DRIVES,veh.drive))}${veh.body&&veh.body!=='car'?dl('Body type',labelOf(BODIES,veh.body)):''}
+      ${dl('Engine size',veh.cc?`${veh.cc} cc`:'')}${dl('Colour',veh.colour)}${dl('Chassis number',veh.vin)}${dl('Engine number',veh.engineNo)}
+      ${dl('Customer',j.customer)}${dl('Customer phone',j.phone)}${dl('Location',j.location)}${dl('Inspector',j.inspector)}
+    </dl>
+    ${V?`<section class="r-result"><span class="stamp v-${v}">${V.label}</span><div><p style="font-weight:600;margin:0">${pre?V.buy:V.other}</p>
+      <div class="bar" aria-hidden="true"><span class="b-ok" style="width:${w(t.ok)}%"></span><span class="b-att" style="width:${w(t.att)}%"></span><span class="b-fail" style="width:${w(t.fail)}%"></span></div>
+      <p class="legend"><span>${t.ok} OK</span><span>${t.att} need attention</span><span>${t.fail} failed</span>${t.na?`<span>${t.na} not applicable</span>`:''}${t.unchecked?`<span>${t.unchecked} not checked</span>`:''}</p></div></section>`:'<p class="empty" style="margin:16px 0">No checks rated yet.</p>'}
+    ${recs.length?`<h3>Recommended work</h3><table class="r-table"><thead><tr><th>Priority</th><th>Work</th><th class="num">Est. cost</th></tr></thead><tbody>
+      ${recs.map(r=>`<tr><td><span class="pill ${r.priority==='urgent'?'fail':r.priority==='soon'?'att':'na'}">${PRIORITY[r.priority]}</span></td><td>${esc(r.text)}${r.item?`<br><small style="color:var(--muted)">${esc(r.item)}</small>`:''}</td><td class="num">${num(r.cost)?money(r.cost):''}</td></tr>`).join('')}
+      </tbody>${tc?`<tfoot><tr><td></td><td>Estimated total</td><td class="num">${money(tc)}</td></tr></tfoot>`:''}</table>`:''}
+    ${(()=>{const pa=pre&&priceAdvice(cur);if(!pa)return '';return `<h3>Price advice</h3><dl class="r-dl">${dl('Asking price',money(pa.asking))}${pa.value?dl('Market value',money(pa.value)):''}${dl('Estimated repairs',money(pa.repairs))}<div class="r-offer"><dt>Suggested offer</dt><dd>about ${money(pa.offer)}</dd></div></dl>${v==='avoid'?'<p class="r-notes" style="margin-top:6px">Serious problems were found. We advise against buying at any price until they are fixed.</p>':''}`;})()}
+    ${afterList(cur).length?`<h3>${afterTitle(cur,true)}</h3><ol class="r-steps">${afterList(cur).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
+    ${cur.notes.trim()?`<h3>Inspector's comments</h3><p class="r-notes">${esc(cur.notes.trim())}</p>`:''}
+    ${measReportHTML()}
+    ${dmgReportHTML()}
+    ${checks?`<h3>${cur.reportAll?'Checks':'Problems found'}</h3><div class="r-checks">${checks}</div>${!cur.reportAll&&rated?`<p class="hint">All other checks were OK or not applicable.</p>`:''}`:''}
+    ${(SHOTS.some(([k])=>cur.shots[k])||cur.photos.length)?`<h3>Vehicle photos</h3><div class="r-photos">${SHOTS.filter(([k])=>cur.shots[k]).map(([k,l])=>`<figure><img src="${cur.shots[k]}" alt="${l}"><figcaption>${l}</figcaption></figure>`).join('')}${cur.photos.map(p=>`<figure><img src="${p}" alt=""></figure>`).join('')}</div>`:''}
+    ${payText(cur)?`<h3>Payment</h3><p class="r-notes">${esc(payText(cur))}</p>`:''}
+    <div class="sign"><div>${S.inspSign?`<img class="sig-img" src="${S.inspSign}" alt="Inspector signature">`:''}<span class="sig-line">Inspector: ${esc(j.inspector)}</span></div><div>${cur.custSign?`<img class="sig-img" src="${cur.custSign}" alt="Customer signature">`:''}<span class="sig-line">Customer${j.customer?': '+esc(j.customer):' signature'}</span></div></div>
+    <p class="r-foot">${esc(S.footer)}</p>
+  </article>`;
+}
+function viewReport(){
+  return `<div class="actions">
+    <button type="button" class="btn btn-wa" data-pdf>Share PDF report</button>
+    <button type="button" class="btn" data-print>Print or save as PDF</button>
+    <button type="button" class="btn-sm" data-wa>WhatsApp text summary</button>
+    <button type="button" class="btn-sm" data-copy>Copy summary</button>
+    <label class="check"><input type="checkbox" data-report-all${cur.reportAll?' checked':''}> Show every check</label>
+  </div>
+  <section class="panel no-print"><h2>Customer signature</h2><p class="hint" style="margin-top:0">Ask the customer to sign with a finger. It appears on the report.</p>${sigPad('cust',cur.custSign)}</section>
+  <div id="reportWrap">${reportHTML()}</div>`;
+}
+function summaryText(){
+  const t=tally(cur),v=verdictOf(cur,t),V=v&&VERDICTS[v],veh=cur.vehicle,pre=cur.job.purpose===PURPOSES[0];
+  const L=[`*Vehicle inspection report* (${cur.ref})`];
+  const car=[veh.reg,carName()].filter(Boolean).join(', ');if(car)L.push(car);
+  if(veh.mileage)L.push(`Mileage: ${Number(veh.mileage).toLocaleString('en-KE')} ${veh.unit==='mi'?'miles':'km'}`);
+  L.push(`Date: ${fmtDate(cur.job.date)}`);
+  if(V)L.push('',`*Result: ${V.label}*`,pre?V.buy:V.other);
+  const TT=(cur.meas&&cur.meas.tyres)||{};const tr=[['fl','FL'],['fr','FR'],['rl','RL'],['rr','RR']].filter(([k])=>TT[k]&&TT[k].tread).map(([k,l])=>`${l} ${TT[k].tread}`);
+  if(tr.length)L.push(`Tyre tread (mm): ${tr.join(', ')}`);
+  if(cur.damage.length)L.push(`Body damage marked: ${cur.damage.length} (see the full report)`);
+  const lo=lightsOut(cur);if(lo.length)L.push(`Lights not working: ${lo.map(x=>x.label).join(', ')}`);
+  CTRL.forEach(g=>{const st=ctrlStatus(cur,g);if(st.probs.length)L.push(`${g.title}: ${st.probs.join('; ')}`);});
+  L.push(`${t.ok} OK, ${t.att} need attention, ${t.fail} failed`);
+  const recs=allRecs();
+  ['urgent','soon','monitor'].forEach(p=>{const g=recs.filter(r=>r.priority===p);if(!g.length)return;L.push('',`*${PRIORITY[p]}*`);g.forEach(r=>L.push(`- ${r.text.trim()}${num(r.cost)?` (${money(r.cost)})`:''}`));});
+  const tc=totalCost();if(tc)L.push('',`Estimated cost: ${money(tc)}`);
+  const pa=pre&&priceAdvice(cur);if(pa)L.push(`Asking price ${money(pa.asking)}. Suggested offer: about ${money(pa.offer)}`);
+  const af=afterList(cur);if(af.length){L.push('',`*${afterTitle(cur,true)}*`);af.forEach(x=>L.push(`- ${x}`));}
+  if(cur.notes.trim())L.push('',cur.notes.trim());
+  const pt=payText(cur);if(pt)L.push('',pt);
+  const sig=[cur.job.inspector,settings.business,settings.phone].filter(Boolean).join(', ');if(sig)L.push('',sig);
+  return L.join('\n');
+}
+function waNumber(p){
+  let d=String(p||'').replace(/[^\d+]/g,'');
+  if(d.startsWith('+'))d=d.slice(1);
+  if(/^0[17]\d{8}$/.test(d))d='254'+d.slice(1);
+  return /^\d{9,15}$/.test(d)?d:'';
+}
+async function copyText(text){
+  try{await navigator.clipboard.writeText(text);return true;}
+  catch(e){const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}ta.remove();return ok;}
+}
+
+/* ---------- Views: history and settings ---------- */
+let histList=[];
+function histCard(i){
+  const t=tally(i);const v=verdictOf(i,t);const to=t.checked===0?'details':t.unchecked===0?'report':'checklist';
+  return `<article class="hcard"><a class="hlink" href="#/i/${i.id}/${to}"><span class="plate${i.vehicle.reg?'':' none'}">${esc(i.vehicle.reg||'No plate')}</span><span class="hname">${esc(carName(i)||'Vehicle not entered')}</span><span class="hmeta">${esc(fmtDate(i.job.date))}${i.job.customer?`, ${esc(i.job.customer)}`:''}</span><span class="hstat">${v?`<span class="vtag v-${v}">${VERDICTS[v].label}</span>`:''}<span>${t.checked} of ${t.total} checked</span>${num(i.pay.fee)&&i.pay.status==='unpaid'?'<span class="vtag v-repairs">Unpaid</span>':''}<span>${esc(i.ref)}</span></span></a><button type="button" class="hdel" data-del="${i.id}" aria-label="Delete inspection ${esc(i.ref)}">Delete</button></article>`;
+}
+function histListHTML(list){
+  if(!histList.length)return `<div class="empty-state"><h2>No inspections yet</h2><p>Start one when you are with the car. Everything saves on this phone as you go.</p></div>`;
+  if(!list.length)return `<p class="empty">No inspections match that search.</p>`;
+  return list.map(histCard).join('');
+}
+async function renderHome(){
+  histList=(await DB.all()).map(migrate).sort((a,b)=>b.updatedAt-a.updatedAt);
+  app.innerHTML=`${DB.mem?'<p class="banner">This browser is not letting the app save. Inspections will be lost when you close the page. Open the app in a normal (not private) window.</p>':''}
+  <div class="home-head"><h1>Inspections</h1><button type="button" class="btn" data-new>New inspection</button></div>
+  ${histList.length?'<input id="search" type="search" placeholder="Search by plate, car, customer or reference" aria-label="Search inspections">':''}
+  <div id="hist">${histListHTML(histList)}</div>
+  <section class="panel"><h2>Backup</h2><p class="hint" style="margin-top:0">Inspections are saved in this browser on this phone only. Download a backup often, and restore it if you change phones.</p>
+  <div class="btns"><button type="button" class="btn-sm" data-backup>Download backup</button><button type="button" class="btn-sm" data-restore>Restore backup</button><button type="button" class="btn-sm" data-csv>Export list for Excel</button></div></section>`;
+}
+function filterHistory(q){
+  q=q.trim().toLowerCase();
+  const list=!q?histList:histList.filter(i=>[i.vehicle.reg,i.vehicle.make,i.vehicle.model,i.vehicle.year,i.job.customer,i.ref].join(' ').toLowerCase().includes(q));
+  $('#hist').innerHTML=histListHTML(list);
+}
+function logoBlock(){
+  return `<div class="logo-row">${settings.logo?`<img class="logo-prev" src="${settings.logo}" alt="Your logo"><button type="button" class="btn-sm btn-del" data-del-logo>Remove logo</button>`:'<p class="empty" style="margin:0">No logo yet.</p>'}
+  <label class="btn-sm file-btn"><input type="file" accept="image/*" data-logo>${settings.logo?'Change logo':'Upload logo'}</label></div>`;
+}
+function renderSettings(){
+  const S=settings;const f=(l,k,o={})=>`<div class="f"><label for="s-${k}">${l}</label><input id="s-${k}" data-s="${k}" type="${o.type||'text'}" value="${esc(S[k])}"${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.im?` inputmode="${o.im}"`:''}></div>`;
+  app.innerHTML=`<h1>Settings</h1>
+  <section class="panel"><h2>Your business</h2><p class="hint" style="margin-top:0">These details appear at the top of every report.</p><div class="grid">
+    ${f('Business name','business',{ph:'CEO AUTO'})}${f('Phone','phone',{type:'tel'})}${f('Email','email',{type:'email'})}${f('Location','location')}
+  </div>
+  <p class="lbl" style="margin-top:14px">Logo</p><div id="logoBlock">${logoBlock()}</div></section>
+  <section class="panel"><h2>Inspector</h2><div class="grid">${f('Inspector name','inspector')}</div>
+  <p class="lbl" style="margin-top:14px">Your signature</p><p class="hint" style="margin-top:0">Sign once with your finger. It goes on every report.</p>${sigPad('insp',S.inspSign)}</section>
+  <section class="panel"><h2>Payments</h2><div class="grid">
+    ${f('Default inspection fee','fee',{im:'numeric',ph:'e.g. 3500'})}${f('Currency','currency',{ph:'KSh'})}
+    <div class="f"><label for="s-mpesaType">M-Pesa</label><select id="s-mpesaType" data-s="mpesaType">${opts([['till','Till number (Buy Goods)'],['paybill','Paybill']],S.mpesaType)}</select></div>
+    ${f('Till or paybill number','mpesaNo',{im:'numeric'})}
+    ${f('Paybill account (leave blank to use the report reference)','mpesaAcc')}
+  </div><p class="hint">Payment details print at the bottom of each report.</p></section>
+  <section class="panel"><h2>Online backup to Google Sheets</h2>
+    <p class="hint" style="margin-top:0">Paste the web app link from the CEO AUTO backup script. Each inspection is then sent to your Google Sheet and Drive whenever it changes and the phone is online.</p>
+    <div class="grid">${f('Backup link','syncUrl',{type:'url',ph:'https://script.google.com/macros/s/.../exec'})}${f('Backup key (same as in the script)','syncKey')}</div>
+    <p style="margin-top:10px" class="btns"><button type="button" class="btn-sm" data-sync-all>Back up all inspections now</button></p>
+    <p class="hint" id="syncState">${syncStateText()}</p></section>
+  <section class="panel"><h2>Report</h2><div class="grid">${f('Reference prefix','prefix',{ph:'CEO'})}</div>
+  <div class="f" style="margin-top:12px"><label for="s-footer">Report footer</label><textarea id="s-footer" data-s="footer" rows="3">${esc(S.footer)}</textarea></div></section>
+  <section class="panel" id="installPanel"${installEvt?'':' hidden'}><h2>Install the app</h2><p class="hint" style="margin-top:0">Add it to your home screen so it opens like an app, even with no network.</p><button type="button" class="btn" data-install>Install app</button></section>
+  <p class="hint">Settings save automatically on this phone.</p>`;
+  initSigPads();
+}
+
+/* ---------- Backup ---------- */
+async function backup(){
+  const list=await DB.all();
+  download(`car-inspections-backup-${isoDate(new Date())}.json`,JSON.stringify({app:'car-inspection',version:1,exported:new Date().toISOString(),settings,inspections:list}),'application/json');
+  toast(`Backup downloaded: ${list.length} inspection${list.length===1?'':'s'}`);
+}
+async function restore(file){
+  try{
+    const data=JSON.parse(await file.text());
+    const list=Array.isArray(data)?data:Array.isArray(data.inspections)?data.inspections:data.inspection?[data.inspection]:(data.id&&data.vehicle)?[data]:null;
+    if(!Array.isArray(list))throw new Error('format');
+    let n=0;for(const i of list){if(i&&i.id&&i.vehicle){await DB.put(migrate(i));n++;}}
+    if(data.settings&&!settings.business.trim()){settings={...DEFAULT_SETTINGS,...data.settings,seq:Math.max(settings.seq||0,data.settings.seq||0)};saveSettings();updateBrand();}
+    toast(`Restored ${n} inspection${n===1?'':'s'}`);renderHome();
+  }catch(e){toast('That file is not a backup from this app.');}
+}
+function lowTread(i){const T=i.meas.tyres||{};const v=['fl','fr','rl','rr'].map(k=>numv(T[k]&&T[k].tread)).filter(x=>x!=null);return v.length?Math.min(...v):'';}
+async function exportCSV(){
+  const list=(await DB.all()).map(migrate).sort((a,b)=>b.updatedAt-a.updatedAt);
+  const head=['Reference','Date','Registration','Make','Model','Year','Mileage','Unit','Fuel','Gearbox','Customer','Customer phone','Purpose','Result','OK','Attention','Fail','Not checked','Estimated cost','Lowest tread (mm)','Battery at rest (V)','Damage marks','Asking price','Suggested offer','Inspection fee','Payment','M-Pesa code','Inspector'];
+  const q=x=>{const s=String(x==null?'':x);return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;};
+  const rows=list.map(i=>{const t=tally(i),v=verdictOf(i,t);return [i.ref,i.job.date,i.vehicle.reg,i.vehicle.make,i.vehicle.model,i.vehicle.year,i.vehicle.mileage,i.vehicle.unit,labelOf(FUELS,i.vehicle.fuel),labelOf(TRANS,i.vehicle.transmission),i.job.customer,i.job.phone,i.job.purpose,v?VERDICTS[v].label:'',t.ok,t.att,t.fail,t.unchecked,totalCost(i)||'',lowTread(i),(i.meas.battery&&i.meas.battery.rest)||'',i.damage.length||'',num(i.price.asking)||'',(priceAdvice(i)||{}).offer||'',num(i.pay.fee)||'',labelOf(PAY,i.pay.status),i.pay.code||'',i.job.inspector].map(q).join(',');});
+  download(`car-inspections-${isoDate(new Date())}.csv`,'\ufeff'+[head.join(','),...rows].join('\r\n'),'text/csv');
+}
+
+/* ---------- PDF report ---------- */
+const PDF_LIB='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js';
+let pdfLibP=null,pdfCache=null;
+function loadPdfLib(){
+  if(window.html2pdf)return Promise.resolve();
+  if(!pdfLibP)pdfLibP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=PDF_LIB;sc.onload=()=>res();sc.onerror=()=>{pdfLibP=null;sc.remove();rej(new Error('load'));};document.head.appendChild(sc);});
+  return pdfLibP;
+}
+function pdfName(){return `${cur.ref}${cur.vehicle.reg?' '+cur.vehicle.reg:''}.pdf`.replace(/[^\p{L}\p{N} ._-]/gu,'');}
+async function makePdf(){
+  await loadPdfLib();
+  const el=$('#report');el.classList.add('as-pdf');
+  try{
+    const blob=await window.html2pdf().set({margin:[10,10,12,10],filename:pdfName(),image:{type:'jpeg',quality:0.9},
+      html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},
+      jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+      pagebreak:{mode:['css','legacy'],avoid:['.r-sec','.r-result','.r-table tr','.r-dmg','.r-photos figure','.sign','.r-dl div']}}).from(el).outputPdf('blob');
+    return new File([blob],pdfName(),{type:'application/pdf'});
+  }finally{el.classList.remove('as-pdf');}
+}
+function saveFile(file){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}
+async function sharePdf(btn){
+  const label=btn.textContent;btn.disabled=true;
+  try{
+    await saveNow();
+    const key=cur.id+':'+cur.updatedAt+':'+cur.reportAll;
+    if(!pdfCache||pdfCache.key!==key){btn.textContent='Making the PDF…';pdfCache={key,file:await makePdf()};}
+    const file=pdfCache.file;
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:file.name,text:`Vehicle inspection report ${cur.ref}`});}
+      catch(e){if(e.name==='NotAllowedError')toast('The PDF is ready. Tap "Share PDF report" again to send it.');else if(e.name!=='AbortError')throw e;}
+    }else{saveFile(file);toast('PDF saved. Attach it in WhatsApp from your downloads.');}
+  }catch(e){toast('Could not make the PDF. Check the internet connection, or use "Print or save as PDF".');}
+  finally{btn.disabled=false;btn.textContent=label;}
+}
+
+/* ---------- Online backup to Google Sheets ---------- */
+let syncT=null;
+function syncedMap(){try{return JSON.parse(localStorage.getItem('ci-synced')||'{}');}catch(e){return {};}}
+function markSynced(id,u){const m=syncedMap();m[id]={u,t:Date.now()};try{localStorage.setItem('ci-synced',JSON.stringify(m));}catch(e){}}
+function syncStateText(){
+  if(!String(settings.syncUrl||'').trim())return 'Not set up yet.';
+  const ts=Object.values(syncedMap()).map(x=>x.t||0);
+  return ts.length?`Last sent ${new Date(Math.max(...ts)).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}.`:'Nothing sent yet.';
+}
+function summaryRow(i){
+  const t=tally(i),v=verdictOf(i,t),pa=priceAdvice(i),veh=i.vehicle;
+  return {id:i.id,ref:i.ref,date:i.job.date,reg:veh.reg,make:veh.make,model:veh.model,year:veh.year,mileage:veh.mileage,unit:veh.unit,
+    fuel:labelOf(FUELS,veh.fuel),gearbox:labelOf(TRANS,veh.transmission),body:labelOf(BODIES,veh.body||'car'),customer:i.job.customer,phone:i.job.phone,
+    purpose:i.job.purpose,result:v?VERDICTS[v].label:'',ok:t.ok,att:t.att,fail:t.fail,notChecked:t.unchecked,repairCost:totalCost(i)||'',
+    asking:num(i.price.asking)||'',offer:pa?pa.offer:'',fee:num(i.pay.fee)||'',payment:labelOf(PAY,i.pay.status),mpesaCode:i.pay.code||'',
+    inspector:i.job.inspector,updated:new Date(i.updatedAt).toISOString()};
+}
+async function sendBackup(i){
+  const url=String(settings.syncUrl||'').trim();if(!/^https:\/\//.test(url)||!navigator.onLine)return false;
+  try{
+    await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({app:'ceo-auto-inspection',version:1,key:settings.syncKey||'',summary:summaryRow(i),inspection:i})});
+    markSynced(i.id,i.updatedAt);return true;
+  }catch(e){return false;}
+}
+function scheduleSync(){
+  if(!String(settings.syncUrl||'').trim()||!cur)return;
+  const i=cur;clearTimeout(syncT);syncT=setTimeout(()=>sendBackup(i).then(()=>{const st=$('#syncState');if(st)st.textContent=syncStateText();}),6000);
+}
+async function syncPending(all){
+  if(!String(settings.syncUrl||'').trim()||!navigator.onLine)return 0;
+  const m=syncedMap();let n=0;
+  for(const i of (await DB.all()).map(migrate)){if(all||!(m[i.id]&&m[i.id].u>=i.updatedAt)){if(await sendBackup(i))n++;}}
+  return n;
+}
+window.addEventListener('online',()=>syncPending(false));
+
+/* ---------- Install as an app ---------- */
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;const p=$('#installPanel');if(p)p.hidden=false;});
+
+/* ---------- Signature pads ---------- */
+function sigPad(id,data){
+  return `<div class="sigpad"><canvas data-sig="${id}" aria-label="Signature box: sign with your finger"></canvas><div class="sig-foot"><span class="hint" data-sig-state="${id}">${data?'Saved.':'Sign in the box.'}</span><button type="button" class="btn-sm" data-sig-clear="${id}">Clear</button></div></div>`;
+}
+function sigGet(id){return id==='insp'?settings.inspSign:(cur&&cur.custSign)||'';}
+function sigSet(id,url){
+  if(id==='insp'){settings.inspSign=url;saveSettings();}
+  else{cur.custSign=url;touch();const rw=$('#reportWrap');if(rw)rw.innerHTML=reportHTML();}
+  const st=app.querySelector(`[data-sig-state="${id}"]`);if(st)st.textContent=url?'Saved.':'Sign in the box.';
+}
+function initSigPads(){
+  app.querySelectorAll('canvas[data-sig]').forEach(c=>{
+    const id=c.dataset.sig,dpr=window.devicePixelRatio||1;
+    c.width=Math.round((c.clientWidth||300)*dpr);c.height=Math.round((c.clientHeight||150)*dpr);
+    const ctx=c.getContext('2d');ctx.lineWidth=2.6*dpr;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#1D2731';
+    const old=sigGet(id);if(old){const img=new Image();img.onload=()=>ctx.drawImage(img,0,0,c.width,c.height);img.src=old;}
+    let down=false,drew=false,last=null;
+    const pos=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];};
+    c.addEventListener('pointerdown',e=>{down=true;drew=false;last=pos(e);try{c.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
+    c.addEventListener('pointermove',e=>{if(!down)return;const q=pos(e);ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();last=q;drew=true;e.preventDefault();});
+    const end=()=>{if(!down)return;down=false;if(drew)sigSet(id,c.toDataURL('image/png'));};
+    c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+  });
+}
+
+/* ---------- Events ---------- */
+app.addEventListener('click',async e=>{
+  const map=e.target.closest('svg[data-map]');
+  if(map){
+    const pt=map.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const ctm=map.getScreenCTM();if(!ctm)return;
+    const q=pt.matrixTransform(ctm.inverse());if(q.x<28||q.x>172||q.y<14||q.y>386)return;
+    cur.damage.push({x:Math.round(q.x),y:Math.round(q.y),type:'dent',note:''});touch();refreshDamage();onMeasure();
+    toast(`Damage ${cur.damage.length} marked: ${zoneName(q.x,q.y)}`);return;
+  }
+  const b=e.target.closest('button,[data-new]');if(!b)return;
+  if(b.dataset.ctrl){
+    const key=b.dataset.ctrl,val=b.dataset.cval;const Cv=cur.meas.ctrl||(cur.meas.ctrl={});
+    if(Cv[key]===val)delete Cv[key];else Cv[key]=val;touch();
+    const r=CTRL.flatMap(g=>g.rows).find(x=>x[0]===key);const row=app.querySelector(`[data-ctrl-row="${key}"]`);
+    if(row&&r){const tmp=document.createElement('div');tmp.innerHTML=ctrlRow(r);row.replaceWith(tmp.firstElementChild);const nb=app.querySelector(`[data-ctrl="${key}"][data-cval="${val}"]`);if(nb)nb.focus({preventScroll:true});}
+    onMeasure();return;
+  }
+  if(b.dataset.ctrlAll){
+    const g=CTRL.find(x=>x.id===b.dataset.ctrlAll);const Cv=cur.meas.ctrl||(cur.meas.ctrl={});let n=0;
+    g.rows.forEach(r=>{if(!Cv[r[0]]){Cv[r[0]]='ok';n++;}const row=app.querySelector(`[data-ctrl-row="${r[0]}"]`);if(row){const tmp=document.createElement('div');tmp.innerHTML=ctrlRow(r);row.replaceWith(tmp.firstElementChild);}});
+    touch();onMeasure();toast(n?`${n} marked working`:'Everything here is already marked');return;
+  }
+  if(b.dataset.sigClear){const id=b.dataset.sigClear;const c=app.querySelector(`canvas[data-sig="${id}"]`);if(c)c.getContext('2d').clearRect(0,0,c.width,c.height);sigSet(id,'');return;}
+  if(b.dataset.delShot){delete cur.shots[b.dataset.delShot];touch();$('#shots').innerHTML=shotsHTML();return;}
+  if(b.hasAttribute('data-del-logo')){settings.logo='';saveSettings();$('#logoBlock').innerHTML=logoBlock();return;}
+  if(b.dataset.light){
+    const key=b.dataset.light,val=b.dataset.lval;const Lv=cur.meas.lights||(cur.meas.lights={});
+    if(Lv[key]===val)delete Lv[key];else Lv[key]=val;touch();
+    const row=app.querySelector(`[data-light-row="${key}"]`);const L=LIGHTS.find(x=>x[0]===key);
+    if(row&&L){const tmp=document.createElement('div');tmp.innerHTML=lightRow(L);row.replaceWith(tmp.firstElementChild);const nb=app.querySelector(`[data-light="${key}"][data-lval="${val}"]`);if(nb)nb.focus({preventScroll:true});}
+    onMeasure();return;
+  }
+  if(b.hasAttribute('data-lights-all')){
+    const Lv=cur.meas.lights||(cur.meas.lights={});let n=0;LIGHTS.forEach(([k])=>{if(!Lv[k]){Lv[k]='ok';n++;}});touch();
+    LIGHTS.forEach(L=>{const row=app.querySelector(`[data-light-row="${L[0]}"]`);if(row){const tmp=document.createElement('div');tmp.innerHTML=lightRow(L);row.replaceWith(tmp.firstElementChild);}});
+    onMeasure();toast(n?`${n} light${n===1?'':'s'} marked working`:'Every light is already marked');return;
+  }
+  if(b.dataset.fluid){
+    const key=b.dataset.fluid,val=b.dataset.val;const F=cur.meas.fluids||(cur.meas.fluids={});
+    if(F[key]===val)delete F[key];else F[key]=val;touch();
+    const g=app.querySelector(`[data-fluid-group="${key}"]`);if(g){const tmp=document.createElement('div');tmp.innerHTML=chipGroup(key);g.replaceWith(tmp.firstElementChild);const nb=app.querySelector(`[data-fluid="${key}"][data-val="${val}"]`);if(nb)nb.focus({preventScroll:true});}
+    onMeasure();return;
+  }
+  if(b.dataset.apply){const id=b.dataset.apply;const r=cur.results[id]||(cur.results[id]={});r.s=b.dataset.applySt;delete r.auto;touch();refreshItem(id);return;}
+  if(b.dataset.delDmg!=null){cur.damage.splice(+b.dataset.delDmg,1);touch();refreshDamage();onMeasure();return;}
+  if(b.dataset.st){
+    const id=b.dataset.item,s=b.dataset.st;const r=cur.results[id]||(cur.results[id]={});
+    if(r.s===s)delete r.s;else r.s=s;delete r.auto;
+    if(r.s==='att'||r.s==='fail')openNotes.add(id);
+    touch();refreshItem(id,s);return;
+  }
+  if(b.dataset.noteToggle){const id=b.dataset.noteToggle;openNotes.has(id)?openNotes.delete(id):openNotes.add(id);refreshItem(id);const ta=app.querySelector(`[data-note="${id}"]`);if(ta)ta.focus();return;}
+  if(b.dataset.secOk){
+    const s=visSec(b.dataset.secOk);let n=0;
+    s.items.forEach(it=>{const r=cur.results[it.id]||(cur.results[it.id]={});if(!r.s){r.s='ok';n++;}});
+    touch();refreshSection(s.id);toast(n?`${n} check${n===1?'':'s'} marked OK`:'Every check here is already rated');return;
+  }
+  if(b.dataset.delPhoto){
+    const key=b.dataset.delPhoto;const arr=photosFor(key,false);arr.splice(+b.dataset.idx,1);touch();
+    if(key.startsWith('item:'))refreshItem(key.slice(5));else{const blk=b.closest('.photos');blk.outerHTML=photoBlock(key,arr);}
+    return;
+  }
+  if(b.hasAttribute('data-add-after')){cur.after.extra.push({text:''});touch();$('#afterExtra').innerHTML=cur.after.extra.map(afterExtraHTML).join('');const tas=$('#afterExtra').querySelectorAll('textarea');if(tas.length)tas[tas.length-1].focus();return;}
+  if(b.dataset.delAfter!=null){cur.after.extra.splice(+b.dataset.delAfter,1);touch();$('#afterExtra').innerHTML=cur.after.extra.map(afterExtraHTML).join('');return;}
+  if(b.hasAttribute('data-add-xrec')){cur.extraRecs.push({text:'',priority:'soon',cost:''});touch();$('#xrecs').innerHTML=cur.extraRecs.map(xrecCard).join('');const tas=$('#xrecs').querySelectorAll('textarea');if(tas.length)tas[tas.length-1].focus();return;}
+  if(b.dataset.delXrec!=null){cur.extraRecs.splice(+b.dataset.delXrec,1);touch();$('#xrecs').innerHTML=cur.extraRecs.map(xrecCard).join('');$('#totalCost').textContent=money(totalCost());return;}
+  if(b.hasAttribute('data-pdf')){sharePdf(b);return;}
+  if(b.hasAttribute('data-sync-all')){
+    if(!String(settings.syncUrl||'').trim()){toast('Add the backup link first.');return;}
+    if(!navigator.onLine){toast('No internet connection. Try again when online.');return;}
+    b.disabled=true;const n=await syncPending(true);b.disabled=false;
+    $('#syncState').textContent=syncStateText();toast(`Sent ${n} inspection${n===1?'':'s'} to Google Sheets`);return;
+  }
+  if(b.hasAttribute('data-install')){if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;const p=$('#installPanel');if(p)p.hidden=true;});}return;}
+  if(b.hasAttribute('data-print')){await saveNow();window.print();return;}
+  if(b.hasAttribute('data-wa')){const n=waNumber(cur.job.phone);window.open(`https://wa.me/${n}?text=${encodeURIComponent(summaryText())}`,'_blank','noopener');return;}
+  if(b.hasAttribute('data-copy')){toast(await copyText(summaryText())?'Summary copied':'Could not copy. Select the report text instead.');return;}
+  if(b.hasAttribute('data-new')){await saveNow();cur=newInspection();openSecs=new Set(['docs']);openNotes=new Set();await DB.put(cur);location.hash=`#/i/${cur.id}/details`;return;}
+  if(b.dataset.del){
+    const i=histList.find(x=>x.id===b.dataset.del);if(!i)return;
+    if(!confirm(`Delete ${i.ref}${i.vehicle.reg?` (${i.vehicle.reg})`:''}? This cannot be undone.`))return;
+    await DB.del(i.id);if(cur&&cur.id===i.id)cur=null;toast('Inspection deleted');renderHome();return;
+  }
+  if(b.hasAttribute('data-backup')){backup();return;}
+  if(b.hasAttribute('data-restore')){$('#restoreFile').click();return;}
+  if(b.hasAttribute('data-csv')){exportCSV();return;}
+});
+app.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.f){
+    let val=t.type==='checkbox'?t.checked:t.value;if(t.classList.contains('upper'))val=val.toUpperCase();
+    setPath(cur,t.dataset.f,val);touch();
+    if(/^vehicle\.(reg|make|model|year)$/.test(t.dataset.f)){const h=$('#insHead');if(h){h.innerHTML=insHead();setSave('Saving…');}}
+    if(/^price\./.test(t.dataset.f)){const pb=$('#priceBox');if(pb)pb.innerHTML=priceAdviceHTML();}
+    if(/^vehicle\./.test(t.dataset.f))SG=applySuggestions().sg;
+    if(t.dataset.f==='verdict'){const pb=$('#priceBox');if(pb)pb.innerHTML=priceAdviceHTML();}
+    if(t.dataset.f==='verdict'){$('#verdictBox').innerHTML=verdictCard(tally(cur));const at=$('#afterTitle');if(at)at.textContent=afterTitle(cur,false);}
+    return;
+  }
+  if(t.dataset.m){setPath(cur.meas,t.dataset.m,t.value.trim());touch();onMeasure();return;}
+  if(t.dataset.dmg!=null){
+    const d=cur.damage[+t.dataset.dmg];if(!d)return;d[t.dataset.dk]=t.value;touch();
+    if(t.dataset.dk==='type'){const mp=app.querySelector('.dmg-map');if(mp)mp.innerHTML=carSVG(cur.damage,true);const dn=t.closest('.dmg-row').querySelector('.dnum');if(dn)dn.style.background=(DMG[t.value]||DMG.other)[1];onMeasure();}
+    return;
+  }
+  if(t.dataset.note){
+    const id=t.dataset.note;const r=cur.results[id]||(cur.results[id]={});r.note=t.value;touch();
+    const nb=app.querySelector(`[data-note-toggle="${id}"]`);if(nb){const has=t.value.trim()||(r.photos&&r.photos.length);nb.classList.toggle('has',!!has);nb.textContent=has?'Note added':'Add note';}
+    return;
+  }
+  if(t.dataset.rec){const rec=cur.recs[t.dataset.rec]||(cur.recs[t.dataset.rec]={});rec[t.dataset.rk]=t.value;touch();if(t.dataset.rk==='priority'){const al=$('#afterList');if(al)al.innerHTML=afterHTML();}if(t.dataset.rk==='cost'){$('#totalCost').textContent=money(totalCost());const pb=$('#priceBox');if(pb)pb.innerHTML=priceAdviceHTML();}return;}
+  if(t.dataset.afterX!=null){const x=cur.after.extra[+t.dataset.afterX];if(x){x.text=t.value;touch();}return;}
+  if(t.dataset.xrec!=null){const x=cur.extraRecs[+t.dataset.xrec];if(x){x[t.dataset.rk]=t.value;touch();if(t.dataset.rk==='cost'){$('#totalCost').textContent=money(totalCost());const pb=$('#priceBox');if(pb)pb.innerHTML=priceAdviceHTML();}}return;}
+  if(t.dataset.s){settings[t.dataset.s]=t.value;saveSettings();if(t.dataset.s==='business')updateBrand();return;}
+  if(t.id==='search'){filterHistory(t.value);return;}
+});
+app.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.dataset.after){if(t.checked)delete cur.after.off[t.dataset.after];else cur.after.off[t.dataset.after]=true;touch();return;}
+  if(t.hasAttribute('data-report-all')){cur.reportAll=t.checked;touch();$('#reportWrap').innerHTML=reportHTML();return;}
+  if(t.dataset.shot){
+    const f=t.files[0];if(!f)return;const key=t.dataset.shot;
+    try{cur.shots[key]=await compress(f);touch();}catch(err){toast('That photo could not be read. Use JPG or PNG.');}
+    $('#shots').innerHTML=shotsHTML();return;
+  }
+  if(t.hasAttribute('data-logo')){
+    const f=t.files[0];if(!f)return;
+    try{const url=await compress(f,480,0.9,'image/png');const prev=settings.logo;settings.logo=url;if(!saveSettings())settings.logo=prev;}catch(err){toast('That image could not be read. Use JPG or PNG.');}
+    $('#logoBlock').innerHTML=logoBlock();updateBrand();return;
+  }
+  if(t.dataset.photo){
+    const files=[...t.files];if(!files.length)return;
+    const key=t.dataset.photo;const arr=photosFor(key,true);const blk=t.closest('.photos');blk.classList.add('busy');
+    let bad=0;for(const f of files){try{arr.push(await compress(f));}catch(err){bad++;}}
+    if(bad)toast(`${bad} photo${bad===1?'':'s'} could not be read. Use JPG or PNG.`);
+    touch();
+    if(key.startsWith('item:'))refreshItem(key.slice(5));else blk.outerHTML=photoBlock(key,arr);
+  }
+});
+app.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details[data-sec]')){d.open?openSecs.add(d.dataset.sec):openSecs.delete(d.dataset.sec);}},true);
+$('#restoreFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)restore(f);});
+
+/* ---------- Routing ---------- */
+async function route(){
+  const parts=location.hash.replace(/^#\/?/,'').split('/');
+  document.querySelectorAll('[data-nav]').forEach(a=>a.removeAttribute('aria-current'));
+  if(parts[0]==='i'&&parts[1]){
+    if(!cur||cur.id!==parts[1]){
+      await saveNow();
+      const found=await DB.get(parts[1]);
+      if(!found){toast('That inspection was not found.');location.hash='#/';return;}
+      cur=migrate(found);openSecs=new Set(['docs']);openNotes=new Set();
+    }
+    step=STEPS.includes(parts[2])?parts[2]:'details';
+    renderInspection();
+  }else if(parts[0]==='settings'){
+    await saveNow();document.querySelector('[data-nav="settings"]').setAttribute('aria-current','page');renderSettings();
+  }else{
+    await saveNow();document.querySelector('[data-nav="home"]').setAttribute('aria-current','page');await renderHome();
+  }
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+(async()=>{
+  $('#makes').innerHTML=MAKES.map(m=>`<option value="${esc(m)}">`).join('');
+  updateBrand();
+  const setHdr=()=>document.documentElement.style.setProperty('--hdr',$('.top').offsetHeight+'px');
+  setHdr();window.addEventListener('resize',setHdr);
+  await DB.open();
+  route();
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+  setTimeout(()=>syncPending(false),3000);
+})();
+</script>
+</body>
+</html>
