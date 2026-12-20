@@ -687,9 +687,10 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show'
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 
 /* ---------- Settings (localStorage) ---------- */
-const DEFAULT_SETTINGS={business:'CEO AUTO',phone:'0705 055 474',email:'',location:'',inspector:'Kennedy',currency:'KSh',prefix:'CEO',logo:'',inspSign:'',fee:'',mpesaType:'till',mpesaNo:'',mpesaAcc:'',syncUrl:'',syncKey:'',footer:'This report describes the condition of the vehicle on the day of inspection, based on visual checks, a road test and a diagnostic scan where noted. It is not a warranty against future faults.',seq:0};
+const DEFAULT_SETTINGS={business:'CEO AUTO',phone:'0705 055 474',email:'',location:'',inspector:'Kennedy',currency:'KSh',prefix:'CEO',logo:'',inspSign:'',fee:'',mpesaType:'till',mpesaNo:'',mpesaAcc:'',syncUrl:'',syncKey:'',healthUrl:'',healthKey:'',footer:'This report describes the condition of the vehicle on the day of inspection, based on visual checks, a road test and a diagnostic scan where noted. It is not a warranty against future faults.',seq:0};
 let settings={...DEFAULT_SETTINGS};
 try{settings={...DEFAULT_SETTINGS,...JSON.parse(localStorage.getItem('ci-settings')||'{}')};}catch(e){}
+if(!String(settings.mpesaNo||'').trim()){settings.mpesaType='pochi';settings.mpesaNo=settings.phone||'0705 055 474';}
 if(!String(settings.business||'').trim())settings.business=DEFAULT_SETTINGS.business;
 if(!String(settings.phone||'').trim())settings.phone=DEFAULT_SETTINGS.phone;
 if(!String(settings.inspector||'').trim())settings.inspector=DEFAULT_SETTINGS.inspector;
@@ -952,6 +953,103 @@ function valShortHTML(){const r=valuation();if(!r)return '';const dl=(k,val)=>va
   return `<h3>Valuation</h3><dl class="r-dl"><div class="r-offer"><dt>Market value</dt><dd>${money(r.final)}</dd></div>${dl('Forced-sale value',money(r.forced))}${dl('Based on',`${r.n} comparable advert${r.n===1?'':'s'}, ${r.conf.toLowerCase()} confidence`)}</dl>`;}
 function summaryPhotos(){const keys=['front','rear','odo','dash'];const sh=SHOTS.filter(([k])=>keys.includes(k)&&cur.shots[k]);
   return sh.length?`<h3>Key photos</h3><div class="r-photos" style="grid-template-columns:repeat(4,1fr)">${sh.map(([k,l])=>`<figure><img src="${cur.shots[k]}" alt="${l}"><figcaption>${l}</figcaption></figure>`).join('')}</div>`:'';}
+/* ---------- Vehicle health score and QR sticker ----------
+   Score 0-100 from the rated checks, grouped into areas. A failed key check caps the score at 49.
+   The QR opens a public CEO AUTO page with the vehicle's latest score, served from your Google script. */
+const HEALTH_CATS=[['Engine',['bay','run','petrol','diesel','hv','scan'],25],['Brakes',['brakes'],20],['Tyres and wheels',['tyres'],15],['Suspension and steering',['susp','under','rubber'],15],['Gearbox',['trans'],10],['Commercial equipment',['commercial','heavy'],10],['Electrics',['elec'],8],['Body and interior',['body','interior'],7],['Test drive',['drive'],5]];
+const QR_LIB='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+const PUBLIC_BASE='https://keneddiekihara.github.io/ceo-auto-shop/car.html';
+function healthBand(s){return s>=85?['Excellent','#1E7F4F']:s>=70?['Good','#4C8A2E']:s>=50?['Fair','#B07A00']:['Poor','#B8342A'];}
+function healthScore(i=cur){
+  const secs=visibleSections(i.vehicle,i);let critFail=false,safeFail=false,anyFail=false;const cats=[];
+  HEALTH_CATS.forEach(([name,ids,w])=>{
+    let pen=0,rated=0;
+    secs.filter(s=>ids.includes(s.id)).forEach(s=>s.items.forEach(it=>{const r=i.results[it.id];if(!r||!r.s||r.s==='na')return;rated++;
+      if(r.s==='fail'){pen+=it.crit?30:it.safe?18:10;anyFail=true;if(it.crit)critFail=true;else if(it.safe)safeFail=true;}else if(r.s==='att')pen+=it.safe?6:3;}));
+    if(rated)cats.push({n:name,s:Math.max(0,Math.round(100-pen*Math.min(1,12/Math.max(rated,1))*1.0)),w,rated});
+  });
+  if(!cats.length)return null;
+  const tw=cats.reduce((a,c)=>a+c.w,0);let score=Math.round(cats.reduce((a,c)=>a+c.s*c.w,0)/tw);
+  if(critFail)score=Math.min(score,49);else if(safeFail)score=Math.min(score,69);else if(anyFail)score=Math.min(score,84);
+  return {score,band:healthBand(score),cats,critFail,safeFail,rated:cats.reduce((a,c)=>a+c.rated,0)};
+}
+function healthLineHTML(){const h=healthScore();if(!h)return '';
+  return `<div class="r-health" style="display:flex;align-items:center;gap:12px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px">
+    <span style="flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:conic-gradient(${h.band[1]} ${h.score*3.6}deg,#E4E8EB 0);"><span style="display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:#fff;font:700 1.25rem/1 'Barlow Condensed',sans-serif">${h.score}</span></span>
+    <div><p style="margin:0;font-weight:700">Vehicle health score: ${h.score}/100, ${h.band[0]}</p>
+    <p class="hint" style="margin:2px 0 0">${h.cats.map(c=>`${esc(c.n)} ${c.s}`).join(' · ')}${h.critFail?' · capped because a key safety check failed':h.safeFail?' · capped because a safety item needs fixing now':''}</p></div></div>`;}
+/* Online link and key: use the garage app's sync settings when this app has none */
+function healthCfg(){let url=String(settings.healthUrl||'').trim(),key=String(settings.healthKey||'').trim();
+  if(!url||!key){try{const cs=JSON.parse(localStorage.getItem('cs-settings')||'{}');url=url||String(cs.syncUrl||'').trim();key=key||String(cs.syncKey||'').trim();}catch(e){}}
+  const m=url.match(/https:\/\/script\.google(?:usercontent)?\.com\/macros\/(?:u\/\d+\/)?s\/([\w-]+)\/exec/);return m?{url:`https://script.google.com/macros/s/${m[1]}/exec`,id:m[1],key}:null;}
+function qrTokens(){try{return JSON.parse(localStorage.getItem('ci-qr')||'{}');}catch(e){return {};}}
+function vehToken(i){const k=normRegQ(i.vehicle.reg)||('i:'+i.id);const map=qrTokens();if(!map[k]){map[k]=Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');try{localStorage.setItem('ci-qr',JSON.stringify(map));}catch(e){}}return map[k];}
+function normRegQ(r){return String(r||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function qrHistory(tok){try{return (JSON.parse(localStorage.getItem('ci-qr-hist')||'{}')[tok])||[];}catch(e){return [];}}
+function saveQrHistory(tok,h){try{const all=JSON.parse(localStorage.getItem('ci-qr-hist')||'{}');all[tok]=h;localStorage.setItem('ci-qr-hist',JSON.stringify(all));}catch(e){}}
+function publicCard(i,tok){
+  const h=healthScore(i),t=tally(i),v=verdictOf(i,t),veh=i.vehicle,S=settings;
+  const issues=allRecs(i).filter(r=>r.priority!=='monitor').slice(0,8).map(r=>({t:String(r.text||'').trim().slice(0,140),p:r.priority}));
+  const hist=qrHistory(tok).filter(x=>x.ref!==i.ref);hist.unshift({d:i.job.date,score:h.score,km:veh.mileage||'',unit:veh.unit,ref:i.ref});
+  return {v:1,plate:String(veh.reg||'').toUpperCase(),make:veh.make,model:veh.model,year:veh.year,fuel:labelOf(FUELS,veh.fuel),gearbox:labelOf(TRANS,veh.transmission),body:labelOf(BODIES,veh.body||'car'),
+    score:h.score,band:h.band[0],color:h.band[1],cats:h.cats.map(c=>({n:c.n,s:c.s})),critFail:h.critFail,result:v?VERDICTS[v].label:'',
+    date:i.job.date,mileage:veh.mileage||'',unit:veh.unit||'km',purpose:i.job.purpose,checks:t.ok+t.att+t.fail,issues,ref:i.ref,inspector:i.job.inspector||S.inspector,
+    business:S.business,phone:S.phone,history:hist.slice(0,10)};
+}
+let qrLibP=null;
+function loadQrLib(){if(window.qrcode)return Promise.resolve();if(!qrLibP)qrLibP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=QR_LIB;sc.onload=()=>res();sc.onerror=()=>{qrLibP=null;sc.remove();rej(new Error('qr'));};document.head.appendChild(sc);});return qrLibP;}
+function wrapText(x,text,maxW){const words=String(text).split(' ');const lines=[];let line='';words.forEach(w=>{const t=line?line+' '+w:w;if(x.measureText(t).width>maxW&&line){lines.push(line);line=w;}else line=t;});if(line)lines.push(line);return lines;}
+async function stickerBlob(url,card){
+  await loadQrLib();const qr=window.qrcode(0,'M');qr.addData(url);qr.make();const n=qr.getModuleCount();
+  const W=600,H=780,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#1D2731';x.fillRect(0,0,W,110);
+  x.fillStyle='#F2B705';x.font='700 44px "Barlow Condensed", Arial, sans-serif';x.textAlign='center';x.fillText(String(card.business||'CEO AUTO').toUpperCase(),W/2,58);
+  x.fillStyle='#fff';x.font='600 22px Barlow, Arial, sans-serif';x.fillText('Vehicle health check',W/2,92);
+  if(card.plate){x.font='700 40px "Barlow Condensed", Arial, sans-serif';const pw=x.measureText(card.plate).width+36;x.fillStyle='#F5C400';x.fillRect((W-pw)/2,130,pw,56);x.strokeStyle='#111';x.lineWidth=3;x.strokeRect((W-pw)/2,130,pw,56);x.fillStyle='#111';x.fillText(card.plate,W/2,172);}
+  const qs=380,cell=Math.floor(qs/(n+8)),size=cell*(n+8),ox=(W-size)/2,oy=205;
+  x.fillStyle='#fff';x.fillRect(ox,oy,size,size);x.fillStyle='#000';
+  for(let r=0;r<n;r++)for(let col=0;col<n;col++)if(qr.isDark(r,col))x.fillRect(ox+(col+4)*cell,oy+(r+4)*cell,cell,cell);
+  const sy=oy+size+18;x.textAlign='center';
+  x.fillStyle='#1D2731';x.font='700 30px Barlow, Arial, sans-serif';x.fillText('Scan for the latest health score',W/2,sy+34);
+  x.fillStyle='#3A4752';x.font='500 21px Barlow, Arial, sans-serif';x.fillText('Updated after every CEO AUTO check',W/2,sy+66);
+  x.fillText(`Sticker issued ${fmtDate(card.date)}`,W/2,sy+96);
+  x.fillStyle='#5B6873';x.font='600 21px Barlow, Arial, sans-serif';x.fillText(`${card.phone||''}`,W/2,H-28);
+  return await new Promise(res=>c.toBlob(res,'image/png'));
+}
+function healthPanelHTML(){
+  const h=healthScore();if(!h)return '';
+  const cfg=healthCfg();const pub=cur.qr&&cur.qr.url;
+  return `<section class="panel no-print" id="healthPanel"><h2>Health score and QR sticker</h2>
+    ${healthLineHTML()}
+    <p class="hint" style="margin-top:0">Publish the score to make a QR sticker for this vehicle. The same sticker works after every future check of this plate: it always shows the latest result.</p>
+    ${cfg?`<div class="btns"><button type="button" class="btn" data-qr-publish>${pub?'Update online score':'Publish and make QR sticker'}</button>${pub?`<button type="button" class="btn-sm" data-qr-share>Share sticker</button><button type="button" class="btn-sm" data-qr-copy>Copy link</button><a class="btn-sm" href="${esc(cur.qr.url)}" target="_blank" rel="noopener">Open page</a>`:''}</div>
+      <div id="qrPreview" style="margin-top:12px">${pub&&cur.qr.img?`<img src="${cur.qr.img}" alt="QR sticker" style="width:220px;border:1px solid var(--line);border-radius:8px">`:''}</div>
+      ${pub?`<p class="hint">Last published ${esc(fmtDate(cur.qr.at))}. Re-publish after you change results.</p>`:''}`
+    :'<p class="hint">Add the online link and key in Settings (Health QR) first. If the garage app on this phone is already connected, it is picked up by itself.</p>'}
+  </section>`;
+}
+async function publishHealth(btn){
+  const cfg=healthCfg();if(!cfg){toast('Add the online link and key in Settings first.');return;}
+  const h=healthScore();if(!h){toast('Rate some checks first.');return;}
+  const label=btn.textContent;btn.disabled=true;btn.textContent='Publishing…';
+  try{
+    await saveNow();const tok=vehToken(cur);const card=publicCard(cur,tok);
+    const res=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:cfg.key,device:settings.inspector||'',since:9e15,items:[{store:'health',id:tok,updatedAt:Date.now(),data:card}]})});
+    const out=await res.json();if(!out||!out.ok)throw new Error(out&&out.error||'failed');
+    saveQrHistory(tok,card.history);
+    const url=`${PUBLIC_BASE}?s=${cfg.id}&c=${tok}`;
+    const blob=await stickerBlob(url,card);
+    const img=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob);});
+    cur.qr={url,tok,at:isoDate(new Date()),img};touch();
+    $('#healthPanel').outerHTML=healthPanelHTML();toast('Published. Share or print the sticker.');
+  }catch(e){toast(String(e.message||e).includes('key')?'Wrong key. Check the Health QR key in Settings.':'Could not publish. Check the internet and the online link in Settings.');btn.disabled=false;btn.textContent=label;}
+}
+async function shareSticker(){
+  if(!cur.qr||!cur.qr.img)return;const b=await (await fetch(cur.qr.img)).blob();
+  const file=new File([b],`QR ${String(cur.vehicle.reg||cur.ref).toUpperCase()}.png`.replace(/[^\p{L}\p{N} ._-]/gu,''),{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:file.name});}catch(e){}}else saveFile(file);
+}
+
 /* One-page valuation certificate */
 function certHTML(){
   const r=valuation(),v=cur.val,veh=cur.vehicle,j=cur.job,S=settings;
@@ -993,7 +1091,7 @@ function payText(i,forReport){
   const fee=num(i.pay&&i.pay.fee);if(!fee)return '';
   const st=i.pay.status||'unpaid',S=settings;
   if(st!=='unpaid'){const pl=labelOf(PAY,st);return `Inspection fee ${money(fee)}: ${pl.charAt(0).toLowerCase()+pl.slice(1)}${st==='mpesa'&&i.pay.code?` (code ${String(i.pay.code).toUpperCase()})`:''}. Thank you.`;}
-  const how=S.mpesaNo?(S.mpesaType==='paybill'?`Pay by M-Pesa paybill ${S.mpesaNo}, account ${S.mpesaAcc||i.ref}.`:`Pay by M-Pesa till number ${S.mpesaNo}.`):'';
+  const how=S.mpesaNo?(S.mpesaType==='pochi'?`Pay by M-Pesa Pochi la Biashara ${S.mpesaNo} (Lipa na M-PESA, then Pochi la Biashara).`:S.mpesaType==='paybill'?`Pay by M-Pesa paybill ${S.mpesaNo}, account ${S.mpesaAcc||i.ref}.`:`Pay by M-Pesa till number ${S.mpesaNo}.`):'';
   return `Inspection fee ${money(fee)}: not paid yet.${how?' '+how:''}`;
 }
 function totalCost(i=cur){return allRecs(i).reduce((s,r)=>s+num(r.cost),0);}
@@ -1465,6 +1563,7 @@ function reportHTML(){
     ${V?`<section class="r-result"><span class="stamp v-${v}">${V.label}</span><div><p style="font-weight:600;margin:0">${pre?V.buy:V.other}</p>
       <div class="bar" aria-hidden="true"><span class="b-ok" style="width:${w(t.ok)}%"></span><span class="b-att" style="width:${w(t.att)}%"></span><span class="b-fail" style="width:${w(t.fail)}%"></span></div>
       <p class="legend"><span>${t.ok} OK</span><span>${t.att} need attention</span><span>${t.fail} failed</span>${t.na?`<span>${t.na} not applicable</span>`:''}${t.unchecked?`<span>${t.unchecked} not checked</span>`:''}</p></div></section>`:'<p class="empty" style="margin:16px 0">No checks rated yet.</p>'}
+    ${healthLineHTML()}
     ${recs.length?`<h3>Recommended work</h3><table class="r-table"><thead><tr><th>Priority</th><th>Work</th><th class="num">Est. cost</th></tr></thead><tbody>
       ${recs.map(r=>`<tr><td><span class="pill ${r.priority==='urgent'?'fail':r.priority==='soon'?'att':'na'}">${PRIORITY[r.priority]}</span></td><td>${esc(r.text)}${r.item?`<br><small style="color:var(--muted)">${esc(r.item)}</small>`:''}</td><td class="num">${num(r.cost)?money(r.cost):''}</td></tr>`).join('')}
       </tbody>${tc?`<tfoot><tr><td></td><td>Estimated total</td><td class="num">${money(tc)}</td></tr></tfoot>`:''}</table>`:''}
@@ -1493,6 +1592,7 @@ function viewReport(){
     <label class="check" style="gap:6px">Report type <select data-report-view style="min-height:40px;width:auto">${opts([['','Full report'],['summary','Summary (short)']].concat(valuation()?[['cert','Valuation certificate (1 page)']]:[]),cur.reportView||'')}</select></label>
   </div>
   <section class="panel no-print"><h2>Customer signature</h2><p class="hint" style="margin-top:0">Ask the customer to sign with a finger. It appears on the report.</p>${sigPad('cust',cur.custSign)}</section>
+  ${healthPanelHTML()}
   <div id="reportWrap">${reportHTML()}</div>`;
 }
 function summaryText(){
@@ -1570,7 +1670,7 @@ function renderSettings(){
   <p class="lbl" style="margin-top:14px">Your signature</p><p class="hint" style="margin-top:0">Sign once with your finger. It goes on every report.</p>${sigPad('insp',S.inspSign)}</section>
   <section class="panel"><h2>Payments</h2><div class="grid">
     ${f('Default inspection fee','fee',{im:'numeric',ph:'e.g. 3500'})}${f('Currency','currency',{ph:'KSh'})}
-    <div class="f"><label for="s-mpesaType">M-Pesa</label><select id="s-mpesaType" data-s="mpesaType">${opts([['till','Till number (Buy Goods)'],['paybill','Paybill']],S.mpesaType)}</select></div>
+    <div class="f"><label for="s-mpesaType">M-Pesa</label><select id="s-mpesaType" data-s="mpesaType">${opts([['pochi','Pochi la Biashara (phone number)'],['till','Till number (Buy Goods)'],['paybill','Paybill']],S.mpesaType)}</select></div>
     ${f('Till or paybill number','mpesaNo',{im:'numeric'})}
     ${f('Paybill account (leave blank to use the report reference)','mpesaAcc')}
   </div><p class="hint">Payment details print at the bottom of each report.</p></section>
@@ -1579,6 +1679,10 @@ function renderSettings(){
     <div class="grid">${f('Backup link','syncUrl',{type:'url',ph:'https://script.google.com/macros/s/.../exec'})}${f('Backup key (same as in the script)','syncKey')}</div>
     <p style="margin-top:10px" class="btns"><button type="button" class="btn-sm" data-sync-all>Back up all inspections now</button></p>
     <p class="hint" id="syncState">${syncStateText()}</p></section>
+  <section class="panel"><h2>Health QR</h2>
+    <p class="hint" style="margin-top:0">Where vehicle health scores are published for the QR stickers. Use the same link and key as the garage app's "Share jobs between phones". If the garage app on this phone is connected, leave these blank.</p>
+    <div class="grid">${f('Online link','healthUrl',{type:'url',ph:'https://script.google.com/macros/s/.../exec'})}${f('Key','healthKey')}</div>
+    <p class="hint">${healthCfg()?'Connected.':'Not connected yet.'}</p></section>
   <section class="panel"><h2>Report</h2><div class="grid">${f('Reference prefix','prefix',{ph:'CEO'})}</div>
   <div class="f" style="margin-top:12px"><label for="s-footer">Report footer</label><textarea id="s-footer" data-s="footer" rows="3">${esc(S.footer)}</textarea></div></section>
   <section class="panel" id="installPanel"${installEvt?'':' hidden'}><h2>Install the app</h2><p class="hint" style="margin-top:0">Add it to your home screen so it opens like an app, even with no network.</p><button type="button" class="btn" data-install>Install app</button></section>
@@ -1783,6 +1887,9 @@ app.addEventListener('click',async e=>{
   if(b.hasAttribute('data-add-xrec')){cur.extraRecs.push({text:'',priority:'soon',cost:''});touch();$('#xrecs').innerHTML=cur.extraRecs.map(xrecCard).join('');const tas=$('#xrecs').querySelectorAll('textarea');if(tas.length)tas[tas.length-1].focus();return;}
   if(b.dataset.delXrec!=null){cur.extraRecs.splice(+b.dataset.delXrec,1);touch();$('#xrecs').innerHTML=cur.extraRecs.map(xrecCard).join('');$('#totalCost').textContent=money(totalCost());return;}
   if(b.hasAttribute('data-pdf')){sharePdf(b);return;}
+  if(b.hasAttribute('data-qr-publish')){publishHealth(b);return;}
+  if(b.hasAttribute('data-qr-share')){shareSticker();return;}
+  if(b.hasAttribute('data-qr-copy')){toast(await copyText(cur.qr.url)?'Link copied':'Could not copy');return;}
   if(b.hasAttribute('data-sync-all')){
     if(!String(settings.syncUrl||'').trim()){toast('Add the backup link first.');return;}
     if(!navigator.onLine){toast('No internet connection. Try again when online.');return;}
