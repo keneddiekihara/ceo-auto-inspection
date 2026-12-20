@@ -338,7 +338,16 @@ const FUELS=[['petrol','Petrol'],['diesel','Diesel'],['hybrid','Hybrid'],['plugi
 const TRANS=[['automatic','Automatic'],['manual','Manual'],['cvt','CVT'],['dct','Dual-clutch (DCT)']];
 const DRIVES=[['2wd','2WD'],['4wd','4WD with low range'],['awd','AWD']];
 const BODIES=[['car','Car or SUV'],['pickup','Pickup'],['van','Van or minibus'],['truck','Truck or lorry'],['bus','Bus or big matatu'],['prime','Prime mover or trailer']];
-const PURPOSES=['Pre-purchase inspection','Routine check','After-repair check','Insurance or valuation','New import arrival check','Valuation (private sale or loan)'];
+const PURPOSES=['Pre-purchase inspection','Routine check','After-repair check','Insurance or valuation','New import arrival check','Valuation (private sale or loan)','Quick diagnostic scan','Fleet check','Pre-NTSA inspection check'];
+/* Job types that use only part of the checklist */
+const PURPOSE_SECS={
+  'Quick diagnostic scan':['scan','elec','bay'],
+  'Fleet check':['body','tyres','bay','scan','elec','brakes','commercial','heavy'],
+  'Pre-NTSA inspection check':['body','tyres','diesel','scan','elec','interior','under','susp','brakes','commercial','heavy','drive']
+};
+const PURPOSE_ITEMS={'Fleet check':new Set(['dents','glass','lenses','mirrors','tread','tyre_pressure','sidewall','wheel_nuts','spare','oil','oil_leak','coolant','brake_fluid','battery','alternator','obd','pending_codes','scan_hd','live_coolant','live_volt','warnings','lights','horn_wipers','ac','pads','pedal','handbrake'])};
+const PURPOSE_KEEP=new Set(['commercial','heavy']);
+const PURPOSE_TITLE={'Quick diagnostic scan':'Diagnostic scan report','Fleet check':'Fleet check report','Pre-NTSA inspection check':'Pre-NTSA inspection check report','After-repair check':'After-repair check report'};
 const VAL_PURPOSES=['Private sale or purchase','Logbook or car loan','Insurance (owner\'s own reference)','Family or business records'];
 const MAKES=['Toyota','Nissan','Mazda','Subaru','Honda','Mitsubishi','Isuzu','Suzuki','Daihatsu','Lexus','Mercedes-Benz','BMW','Audi','Volkswagen','Land Rover','Range Rover','Jaguar','Porsche','Volvo','Ford','Chevrolet','Jeep','Dodge','Chrysler','Cadillac','Hyundai','Kia','Peugeot','Renault','Citroën','Opel','Skoda','SEAT','Fiat','Alfa Romeo','Mini','Infiniti','Acura','Tata','Mahindra','Ashok Leyland','BYD','Chery','Geely','Great Wall','Haval','JAC','MG','Changan','Foton','Proton','Tesla','Hino','Scania','MAN','DAF','Iveco','UD Trucks','FAW','Sinotruk'];
 const STATUS={ok:'OK',att:'Attention',fail:'Fail',na:'N/A'};
@@ -743,10 +752,10 @@ function applies(it,v){
   if(it.body&&!it.body.includes(v.body||'car'))return false;
   return true;
 }
-function visibleSections(v){return SECTIONS.map(s=>({...s,items:s.items.filter(it=>applies(it,v))})).filter(s=>s.items.length);}
+function visibleSections(v,i=cur){const pu=i&&i.job&&i.job.purpose;const only=PURPOSE_SECS[pu],pick=PURPOSE_ITEMS[pu];return SECTIONS.filter(s=>!only||only.includes(s.id)).map(s=>({...s,items:s.items.filter(it=>applies(it,v)&&(!pick||PURPOSE_KEEP.has(s.id)||pick.has(it.id)))})).filter(s=>s.items.length);}
 function tally(i){
   let ok=0,att=0,fail=0,na=0,crit=0,total=0;const flagged=[];
-  visibleSections(i.vehicle).forEach(s=>s.items.forEach(it=>{
+  visibleSections(i.vehicle,i).forEach(s=>s.items.forEach(it=>{
     total++;const r=i.results[it.id];const st=r&&r.s;
     if(st==='ok')ok++;else if(st==='att'){att++;flagged.push(it);}
     else if(st==='fail'){fail++;flagged.push(it);if(it.crit)crit++;}
@@ -1235,6 +1244,7 @@ function viewChecklist(){
   const v=cur.vehicle;
   return `<div class="progress-wrap" id="prog">${progressHTML()}</div>
   <p class="hint" style="margin-top:0">Showing checks for a ${esc(labelOf(FUELS,v.fuel).toLowerCase())}, ${esc(labelOf(TRANS,v.transmission))} gearbox, ${esc(labelOf(DRIVES,v.drive))} ${esc(labelOf(BODIES,v.body||'car').toLowerCase())}. <a href="#/i/${cur.id}/details">Change</a></p>
+  ${PURPOSE_SECS[cur.job.purpose]?`<p class="sugg" style="background:#FFF3CC;border-radius:6px;padding:8px 10px"><b>${esc(cur.job.purpose)}:</b> only the checks this job needs are shown. Change the purpose on Details to see every check.</p>`:''}
   ${visibleSections(v).map(sectionHTML).join('')}
   <div class="next"><a class="btn" href="#/i/${cur.id}/findings">Next: findings</a></div>`;
 }
@@ -1312,7 +1322,7 @@ function viewFindings(){
     <p style="margin-top:10px"><button type="button" class="btn-sm" data-add-xrec>Add recommendation</button></p>
     <p class="total">Estimated cost: <b id="totalCost">${money(totalCost())}</b></p>
   </section>
-  ${viewValuation()}
+  ${PURPOSE_SECS[cur.job.purpose]?'':viewValuation()}
   ${cur.job.purpose===PURPOSES[0]?`<section class="panel"><h2>Price advice</h2><div class="grid">
     <div class="f"><label for="f-price-asking">Asking price (${esc(settings.currency||'KSh')})</label><input id="f-price-asking" data-f="price.asking" type="number" inputmode="numeric" min="0" value="${esc(cur.price.asking)}"></div>
     <div class="f"><label for="f-price-value">Market value, if known (blank = use the valuation)</label><input id="f-price-value" data-f="price.value" type="number" inputmode="numeric" min="0" value="${esc(cur.price.value)}"></div>
@@ -1354,7 +1364,7 @@ function reportHTML(){
   return `<article class="report" id="report">
     <header class="r-head">
       <div class="r-biz">${S.logo?`<img class="r-logo" src="${S.logo}" alt="">`:''}<p class="r-bizname">${esc(S.business||'Vehicle inspection')}</p>${[S.phone,S.email,S.location].filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')}</div>
-      <div class="r-meta"><p class="r-title">${/valuation/i.test(j.purpose)?'Inspection and valuation report':'Vehicle inspection report'}</p><p>${esc(cur.ref)}</p><p>${esc(fmtDate(j.date))}</p><p>${esc(j.purpose)}</p></div>
+      <div class="r-meta"><p class="r-title">${PURPOSE_TITLE[j.purpose]||(/valuation/i.test(j.purpose)?'Inspection and valuation report':'Vehicle inspection report')}</p><p>${esc(cur.ref)}</p><p>${esc(fmtDate(j.date))}</p><p>${esc(j.purpose)}</p></div>
     </header>
     <div class="r-car"><span class="plate${veh.reg?'':' none'}">${esc(veh.reg||'No plate')}</span><p class="r-carname">${esc(carName()||'Vehicle')}</p></div>
     <dl class="r-dl">
