@@ -948,6 +948,10 @@ function valReportHTML(){
     ${comps.length?`<table class="r-table" style="margin-top:8px"><thead><tr><th>Comparable</th><th>Year</th><th class="num">Mileage</th><th class="num">Asking</th></tr></thead><tbody>${comps.map(c=>`<tr><td>${esc(c.src||'Advert')}${(c.seg||r.seg)!==r.seg?` <small>(${esc(labelOf(SEGS,c.seg).toLowerCase())})</small>`:''}</td><td>${esc(c.year||'')}</td><td class="num">${num(c.km)?num(c.km).toLocaleString('en-KE')+' km':''}</td><td class="num">${money(c.price)}</td></tr>`).join('')}</tbody></table>`:''}
     <p class="r-notes" style="margin-top:6px">Method: ${valMethod(r,v)} This is an independent opinion of value on the inspection date, not an insurer- or bank-panel valuation.</p>`;
 }
+function valShortHTML(){const r=valuation();if(!r)return '';const dl=(k,val)=>val?`<div><dt>${k}</dt><dd>${esc(val)}</dd></div>`:'';
+  return `<h3>Valuation</h3><dl class="r-dl"><div class="r-offer"><dt>Market value</dt><dd>${money(r.final)}</dd></div>${dl('Forced-sale value',money(r.forced))}${dl('Based on',`${r.n} comparable advert${r.n===1?'':'s'}, ${r.conf.toLowerCase()} confidence`)}</dl>`;}
+function summaryPhotos(){const keys=['front','rear','odo','dash'];const sh=SHOTS.filter(([k])=>keys.includes(k)&&cur.shots[k]);
+  return sh.length?`<h3>Key photos</h3><div class="r-photos" style="grid-template-columns:repeat(4,1fr)">${sh.map(([k,l])=>`<figure><img src="${cur.shots[k]}" alt="${l}"><figcaption>${l}</figcaption></figure>`).join('')}</div>`:'';}
 /* One-page valuation certificate */
 function certHTML(){
   const r=valuation(),v=cur.val,veh=cur.vehicle,j=cur.job,S=settings;
@@ -1430,6 +1434,7 @@ function viewFindings(){
 /* ---------- Report ---------- */
 function reportHTML(){
   if(cur.reportView==='cert'&&valuation())return certHTML();
+  const SUM=cur.reportView==='summary';
   const t=tally(cur),v=verdictOf(cur,t),V=v&&VERDICTS[v],veh=cur.vehicle,j=cur.job,S=settings;
   const pre=j.purpose===PURPOSES[0];
   const rated=t.ok+t.att+t.fail;
@@ -1448,7 +1453,7 @@ function reportHTML(){
   return `<article class="report" id="report">
     <header class="r-head">
       <div class="r-biz">${S.logo?`<img class="r-logo" src="${S.logo}" alt="">`:''}<p class="r-bizname">${esc(S.business||'Vehicle inspection')}</p>${[S.phone,S.email,S.location].filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')}</div>
-      <div class="r-meta"><p class="r-title">${PURPOSE_TITLE[j.purpose]||(/valuation/i.test(j.purpose)?'Inspection and valuation report':'Vehicle inspection report')}</p><p>${esc(cur.ref)}</p><p>${esc(fmtDate(j.date))}</p><p>${esc(j.purpose)}</p></div>
+      <div class="r-meta"><p class="r-title">${PURPOSE_TITLE[j.purpose]||(/valuation/i.test(j.purpose)?'Inspection and valuation report':'Vehicle inspection report')}${SUM?' (summary)':''}</p><p>${esc(cur.ref)}</p><p>${esc(fmtDate(j.date))}</p><p>${esc(j.purpose)}</p></div>
     </header>
     <div class="r-car"><span class="plate${veh.reg?'':' none'}">${esc(veh.reg||'No plate')}</span><p class="r-carname">${esc(carName()||'Vehicle')}</p></div>
     <dl class="r-dl">
@@ -1463,16 +1468,18 @@ function reportHTML(){
     ${recs.length?`<h3>Recommended work</h3><table class="r-table"><thead><tr><th>Priority</th><th>Work</th><th class="num">Est. cost</th></tr></thead><tbody>
       ${recs.map(r=>`<tr><td><span class="pill ${r.priority==='urgent'?'fail':r.priority==='soon'?'att':'na'}">${PRIORITY[r.priority]}</span></td><td>${esc(r.text)}${r.item?`<br><small style="color:var(--muted)">${esc(r.item)}</small>`:''}</td><td class="num">${num(r.cost)?money(r.cost):''}</td></tr>`).join('')}
       </tbody>${tc?`<tfoot><tr><td></td><td>Estimated total</td><td class="num">${money(tc)}</td></tr></tfoot>`:''}</table>`:''}
-    ${valReportHTML()}
+    ${SUM?valShortHTML():valReportHTML()}
     ${(()=>{const pa=pre&&priceAdvice(cur);if(!pa)return '';return `<h3>Price advice</h3><dl class="r-dl">${dl('Asking price',money(pa.asking))}${pa.value?dl('Market value',money(pa.value)):''}${dl('Estimated repairs',money(pa.repairs))}<div class="r-offer"><dt>Suggested offer</dt><dd>about ${money(pa.offer)}</dd></div></dl>${v==='avoid'?'<p class="r-notes" style="margin-top:6px">Serious problems were found. We advise against buying at any price until they are fixed.</p>':''}`;})()}
-    ${afterList(cur).length?`<h3>${afterTitle(cur,true)}</h3><ol class="r-steps">${afterList(cur).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
+    ${afterList(cur).length?`<h3>${afterTitle(cur,true)}</h3><ol class="r-steps">${afterList(cur).slice(0,SUM?6:99).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${SUM&&afterList(cur).length>6?`<p class="hint">${afterList(cur).length-6} more steps in the full report.</p>`:''}`:''}
     ${cur.notes.trim()?`<h3>Inspector's comments</h3><p class="r-notes">${esc(cur.notes.trim())}</p>`:''}
-    ${measReportHTML()}
-    ${dmgReportHTML()}
-    ${checks?`<h3>${cur.reportAll?'Checks':'Problems found'}</h3><div class="r-checks">${checks}</div>${!cur.reportAll&&rated?`<p class="hint">All other checks were OK or not applicable.</p>`:''}`:''}
-    ${(SHOTS.some(([k])=>cur.shots[k])||cur.photos.length)?`<h3>Vehicle photos</h3><div class="r-photos">${SHOTS.filter(([k])=>cur.shots[k]).map(([k,l])=>`<figure><img src="${cur.shots[k]}" alt="${l}"><figcaption>${l}</figcaption></figure>`).join('')}${cur.photos.map(p=>`<figure><img src="${p}" alt=""></figure>`).join('')}</div>`:''}
+    ${SUM?'':measReportHTML()}
+    ${SUM?'':dmgReportHTML()}
+    ${!SUM&&checks?`<h3>${cur.reportAll?'Checks':'Problems found'}</h3><div class="r-checks">${checks}</div>${!cur.reportAll&&rated?`<p class="hint">All other checks were OK or not applicable.</p>`:''}`:''}
+    ${SUM?summaryPhotos():''}
+    ${!SUM&&(SHOTS.some(([k])=>cur.shots[k])||cur.photos.length)?`<h3>Vehicle photos</h3><div class="r-photos">${SHOTS.filter(([k])=>cur.shots[k]).map(([k,l])=>`<figure><img src="${cur.shots[k]}" alt="${l}"><figcaption>${l}</figcaption></figure>`).join('')}${cur.photos.map(p=>`<figure><img src="${p}" alt=""></figure>`).join('')}</div>`:''}
     ${payText(cur)?`<h3>Payment</h3><p class="r-notes">${esc(payText(cur))}</p>`:''}
     <div class="sign"><div>${S.inspSign?`<img class="sig-img" src="${S.inspSign}" alt="Inspector signature">`:''}<span class="sig-line">Inspector: ${esc(j.inspector)}</span></div><div>${cur.custSign?`<img class="sig-img" src="${cur.custSign}" alt="Customer signature">`:''}<span class="sig-line">Customer${j.customer?': '+esc(j.customer):' signature'}</span></div></div>
+    ${SUM?`<p class="r-notes" style="margin-top:10px"><b>This is a summary.</b> The full report, with all ${rated} checks rated${t.flagged&&t.flagged.length?', notes and photos':''}, is available from ${esc(S.business||'us')} on request.</p>`:''}
     <p class="r-foot">${esc(S.footer)}</p>
   </article>`;
 }
@@ -1483,7 +1490,7 @@ function viewReport(){
     <button type="button" class="btn-sm" data-wa>WhatsApp text summary</button>
     <button type="button" class="btn-sm" data-copy>Copy summary</button>
     <label class="check"><input type="checkbox" data-report-all${cur.reportAll?' checked':''}> Show every check</label>
-    ${valuation()?`<label class="check"><input type="checkbox" data-cert${cur.reportView==='cert'?' checked':''}> Valuation certificate only (one page)</label>`:''}
+    <label class="check" style="gap:6px">Report type <select data-report-view style="min-height:40px;width:auto">${opts([['','Full report'],['summary','Summary (short)']].concat(valuation()?[['cert','Valuation certificate (1 page)']]:[]),cur.reportView||'')}</select></label>
   </div>
   <section class="panel no-print"><h2>Customer signature</h2><p class="hint" style="margin-top:0">Ask the customer to sign with a finger. It appears on the report.</p>${sigPad('cust',cur.custSign)}</section>
   <div id="reportWrap">${reportHTML()}</div>`;
@@ -1612,7 +1619,7 @@ function loadPdfLib(){
   if(!pdfLibP)pdfLibP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=PDF_LIB;sc.onload=()=>res();sc.onerror=()=>{pdfLibP=null;sc.remove();rej(new Error('load'));};document.head.appendChild(sc);});
   return pdfLibP;
 }
-function pdfName(){return `${cur.reportView==='cert'&&valuation()?'Valuation ':''}${cur.ref}${cur.vehicle.reg?' '+cur.vehicle.reg:''}.pdf`.replace(/[^\p{L}\p{N} ._-]/gu,'');}
+function pdfName(){return `${cur.reportView==='cert'&&valuation()?'Valuation ':cur.reportView==='summary'?'Summary ':''}${cur.ref}${cur.vehicle.reg?' '+cur.vehicle.reg:''}.pdf`.replace(/[^\p{L}\p{N} ._-]/gu,'');}
 async function makePdf(){
   await loadPdfLib();
   const el=$('#report');el.classList.add('as-pdf');
@@ -1830,7 +1837,7 @@ app.addEventListener('change',async e=>{
   const t=e.target;
   if(t.dataset.after){if(t.checked)delete cur.after.off[t.dataset.after];else cur.after.off[t.dataset.after]=true;touch();return;}
   if(t.hasAttribute('data-report-all')){cur.reportAll=t.checked;touch();$('#reportWrap').innerHTML=reportHTML();return;}
-  if(t.hasAttribute('data-cert')){cur.reportView=t.checked?'cert':'';touch();$('#reportWrap').innerHTML=reportHTML();return;}
+  if(t.hasAttribute('data-report-view')){cur.reportView=t.value;touch();$('#reportWrap').innerHTML=reportHTML();return;}
   if(t.dataset.valExtra){cur.val.extras[t.dataset.valExtra]=t.checked;touch();refreshVal();return;}
   if(t.dataset.shot){
     const f=t.files[0];if(!f)return;const key=t.dataset.shot;
