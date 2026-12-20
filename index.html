@@ -309,9 +309,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink)}
   .report h3,.r-sec h4{break-after:avoid}
   a{color:inherit;text-decoration:none}
 }
-.comp{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.15fr) minmax(0,1fr) 44px;gap:6px 8px;align-items:end;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px;background:#fff}
+.comp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.1fr) 44px;gap:6px 8px;align-items:end;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px;background:#fff}
 .comp .c-src{grid-column:1/4}.comp .c-del{grid-column:4;grid-row:1;min-height:44px;padding:0;color:var(--fail);align-self:end}
-.comp .f:not(.c-src){grid-row:2}.comp .f:nth-of-type(4){grid-column:3/5}
+.comp .f:not(.c-src){grid-row:auto}.comp .f:nth-of-type(4){grid-column:3/5}.comp .c-wide{grid-column:1/3}.comp .c-wide2{grid-column:1/3}
+.comp .f:nth-of-type(6){grid-column:3/5}.comp .c-warn{grid-column:1/-1;margin:0;font-size:.85rem;color:var(--att);font-weight:600}
 .comp input{min-width:0;width:100%}
 </style>
 </head>
@@ -737,7 +738,7 @@ function migrate(i){
   i.meas=i.meas&&typeof i.meas==='object'?i.meas:{};
   i.shots=i.shots&&typeof i.shots==='object'?i.shots:{};
   i.price={asking:'',value:'',...(i.price||{})};
-  i.val={comps:[],disc:'7',fsv:'75',override:'',reason:'',purpose:VAL_PURPOSES[0],...(i.val||{})};if(!Array.isArray(i.val.comps))i.val.comps=[];
+  i.val={comps:[],disc:'7',fsv:'',segAdj:'12',seg:'',hist:'',demand:'',extras:{},override:'',reason:'',purpose:VAL_PURPOSES[0],...(i.val||{})};if(!i.val.extras||typeof i.val.extras!=='object')i.val.extras={};if(!i.val.seg)i.val.seg=i.job&&i.job.purpose==='New import arrival check'?'foreign':'local';if(!Array.isArray(i.val.comps))i.val.comps=[];
   i.pay={fee:'',status:'unpaid',code:'',...(i.pay||{})};
   i.custSign=i.custSign||'';
   i.after=i.after&&typeof i.after==='object'?i.after:{};i.after.off=i.after.off||{};i.after.extra=Array.isArray(i.after.extra)?i.after.extra:[];i.damage=Array.isArray(i.damage)?i.damage:[];
@@ -818,82 +819,164 @@ function afterTitle(i,forReport){
   return forReport?'If you buy this car':'If the customer buys this car';
 }
 /* ---------- Valuation ----------
-   Market value from comparable adverts: each advert is adjusted to this car's year (8% a year) and mileage
-   (1.5% per 10,000 km), the median is taken, then reduced from asking price to likely selling price,
-   adjusted for condition, and the cost of needed repairs is taken off. */
+   Market value from comparable adverts. Each advert is adjusted to this car's year (8% a year), mileage
+   (1.5% per 10,000 km) and import status (foreign used vs locally used), the median is taken, reduced from
+   asking to likely selling price, then adjusted for condition, accident/paint history and extras,
+   and the cost of needed repairs is taken off. */
 const COND_ADJ={good:0,repairs:-0.03,avoid:-0.15};
+const SEGS=[['local','Locally used'],['foreign','Foreign used']];
+const HIST=[['none','No repaint or accident repair',0],['minor','One or two panels repainted',-3],['several','Several panels repainted or minor accident repair',-6],['major','Structural accident repair, or auction grade R',-15],['salvage','Flood, fire or written-off history',-30]];
+const EXTRAS=[['tyres','New or nearly new tyres',1.5],['history','Full service history with receipts',3],['service','Major service just done (timing belt, fluids)',1.5],['upgrades','Useful upgrades (tracker, reverse camera, alloys)',1],['onekey','Only one key',-1],['mods','Heavy modifications or non-original engine',-5],['docs','Logbook not in seller\'s name, or a lender\'s claim on it',-10]];
+const DEMAND=[['high','Sells fast (Toyota, Mazda, Subaru, Nissan, Honda)',80],['medium','Average demand',72],['low','Slow seller (many European, rare or very old models)',62]];
 function subjKm(i){const m=num(i.vehicle.mileage);return m?(i.vehicle.unit==='mi'?m*1.609:m):0;}
 function median(a){const b=a.slice().sort((x,y)=>x-y);const n=b.length;return n?(n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2):0;}
 function round10k(x){return Math.max(0,Math.round(x/10000)*10000);}
+function suggestHist(i){
+  const g=((i.meas||{}).auction||{}).grade;if(g==='0')return 'salvage';if(g==='r')return 'major';
+  const paint=(i.damage||[]).filter(d=>d.type==='paint').length;
+  const fr=i.results||{};if(fr.flood&&fr.flood.s==='fail')return 'salvage';
+  if(fr.filler&&fr.filler.s==='fail')return 'several';
+  return paint>=3?'several':paint>=1?'minor':'none';
+}
+function compWarn(c,i){
+  const w=[],v=i.vehicle;
+  if(num(c.cc)&&num(v.cc)&&Math.abs(num(c.cc)-num(v.cc))/num(v.cc)>0.12)w.push('different engine size');
+  if(c.trans&&v.transmission&&((c.trans==='manual')!==(v.transmission==='manual')))w.push('different gearbox');
+  if(num(c.year)&&num(v.year)&&Math.abs(num(c.year)-num(v.year))>3)w.push('more than 3 years apart');
+  return w;
+}
 function valuation(i=cur){
-  const Y=num(i.vehicle.year),K=subjKm(i),v=i.val||{};
+  const Y=num(i.vehicle.year),K=subjKm(i),v=i.val||{};const seg=v.seg||'local';const segP=Math.min(40,Math.max(0,num(v.segAdj)))/100;
   const adj=(v.comps||[]).filter(c=>num(c.price)>0).map(c=>{
-    let f=1;const cy=num(c.year),ck=num(c.km);
+    let f=1;const cy=num(c.year),ck=num(c.km),cs=c.seg||seg;
     if(Y&&cy)f*=Math.min(1.4,Math.max(0.6,1+0.08*(Y-cy)));
     if(K&&ck)f*=Math.min(1.25,Math.max(0.75,1-0.015*((K-ck)/10000)));
+    if(cs!==seg)f*=seg==='foreign'?(1+segP):1/(1+segP);
     return num(c.price)*f;});
   if(!adj.length)return null;
   const disc=Math.min(30,Math.max(0,num(v.disc)))/100;
   const t=tally(i),vd=verdictOf(i,t);const cond=COND_ADJ[vd]||0;
+  const h=HIST.find(x=>x[0]===(v.hist||suggestHist(i)))||HIST[0];const hist=h[2]/100;
+  const ex=EXTRAS.filter(x=>(v.extras||{})[x[0]]);const extra=ex.reduce((s,x)=>s+x[2],0)/100;
   const rep=totalCost(i);
-  const conv=x=>x*(1-disc)*(1+cond)-rep;
+  const conv=x=>x*(1-disc)*(1+cond)*(1+hist)*(1+extra)-rep;
   const market=round10k(conv(median(adj)));
   const low=round10k(conv(Math.min(...adj))),high=round10k(conv(Math.max(...adj)));
-  const fsvPct=Math.min(95,Math.max(40,num(v.fsv)||75));
+  const dm=DEMAND.find(x=>x[0]===(v.demand||'high'))||DEMAND[0];
+  const fsvPct=num(v.fsv)?Math.min(95,Math.max(40,num(v.fsv))):dm[2];
   const final=num(v.override)||market;
   return {n:adj.length,market,low,high,final,overridden:!!num(v.override),forced:round10k(final*fsvPct/100),fsvPct,disc:Math.round(disc*1000)/10,cond:Math.round(cond*1000)/10,verdict:vd,repairs:rep,
-    conf:adj.length>=5?'High':adj.length>=3?'Medium':'Low'};
+    seg,segLabel:labelOf(SEGS,seg),hist:h,extras:ex,demand:dm,conf:adj.length>=5?'High':adj.length>=3?'Medium':'Low'};
 }
 function searchLinks(){const v=cur.vehicle;const q=[v.make,v.model,v.year].filter(Boolean).join(' ');if(!q)return '';
   return `<div class="btns" style="margin:6px 0 4px;display:flex;flex-wrap:wrap;gap:8px"><a class="btn-sm" href="https://jiji.co.ke/search?query=${encodeURIComponent(q)}" target="_blank" rel="noopener">Search Jiji</a><a class="btn-sm" href="https://www.google.com/search?q=${encodeURIComponent(q+' price Kenya for sale')}" target="_blank" rel="noopener">Search Google</a></div>`;}
-function compRow(c,n){return `<div class="comp" data-comp-row="${n}">
-  <div class="f c-src"><label for="cs${n}">Advert ${n+1}: where seen</label><input id="cs${n}" type="text" data-comp="${n}" data-ck="src" value="${esc(c.src||'')}" placeholder="e.g. Jiji, yard on Ngong Rd"></div>
+/* Your own price book: every advert you enter is kept by make and model on this phone */
+function bookKey(v){return [v.make,v.model].map(x=>String(x||'').trim().toLowerCase()).join('|');}
+function loadBook(){try{return JSON.parse(localStorage.getItem('ci-pricebook')||'{}');}catch(e){return {};}}
+function saveToBook(){const k=bookKey(cur.vehicle);if(k==='|')return;const book=loadBook();const today=isoDate(new Date());
+  const keep=(book[k]||[]).filter(x=>!(cur.val.comps||[]).some(c=>c.src===x.src&&num(c.price)===num(x.price)&&num(c.year)===num(x.year)));
+  const fresh=(cur.val.comps||[]).filter(c=>num(c.price)>0).map(c=>({...c,seen:c.seen||today,from:cur.ref}));
+  book[k]=[...fresh,...keep].slice(0,40);try{localStorage.setItem('ci-pricebook',JSON.stringify(book));}catch(e){}}
+function bookFor(v){const k=bookKey(v);const cut=Date.now()-183*864e5;return (loadBook()[k]||[]).filter(x=>!x.seen||new Date(x.seen).getTime()>=cut).filter(x=>!(cur.val.comps||[]).some(c=>c.src===x.src&&num(c.price)===num(x.price)&&num(c.year)===num(x.year)));}
+function bookBtn(){const b=bookFor(cur.vehicle);return b.length?`<p style="margin:8px 0 0"><button type="button" class="btn-sm" data-use-book>Add ${b.length} saved advert${b.length===1?'':'s'} for ${esc([cur.vehicle.make,cur.vehicle.model].join(' '))} from the last 6 months</button></p>`:'';}
+function compRow(c,n){const w=compWarn(c,cur);return `<div class="comp" data-comp-row="${n}">
+  <div class="f c-src"><label for="cs${n}">Advert ${n+1}: where seen${c.seen&&c.seen!==isoDate(new Date())?` (saved ${esc(fmtDate(c.seen))})`:''}</label><input id="cs${n}" type="text" data-comp="${n}" data-ck="src" value="${esc(c.src||'')}" placeholder="e.g. Jiji, yard on Ngong Rd"></div>
   <button type="button" class="btn-sm c-del" data-del-comp="${n}" aria-label="Remove advert ${n+1}">×</button>
   <div class="f"><label for="cy${n}">Year</label><input id="cy${n}" data-comp="${n}" data-ck="year" type="number" inputmode="numeric" value="${esc(c.year||'')}"></div>
   <div class="f"><label for="ck${n}">Mileage (km)</label><input id="ck${n}" data-comp="${n}" data-ck="km" type="number" inputmode="numeric" value="${esc(c.km||'')}"></div>
-  <div class="f"><label for="cp${n}">Asking price</label><input id="cp${n}" data-comp="${n}" data-ck="price" type="number" inputmode="numeric" value="${esc(c.price||'')}"></div></div>`;}
+  <div class="f"><label for="cp${n}">Asking price</label><input id="cp${n}" data-comp="${n}" data-ck="price" type="number" inputmode="numeric" value="${esc(c.price||'')}"></div>
+  <div class="f c-wide"><label for="cg${n}">Import status</label><select id="cg${n}" data-comp="${n}" data-ck="seg">${opts(SEGS,c.seg||cur.val.seg||'local')}</select></div>
+  <div class="f"><label for="cc${n}">Engine cc</label><input id="cc${n}" data-comp="${n}" data-ck="cc" type="number" inputmode="numeric" value="${esc(c.cc||'')}"></div>
+  <div class="f c-wide2"><label for="ct${n}">Gearbox</label><select id="ct${n}" data-comp="${n}" data-ck="trans">${opts([['','Same'],['automatic','Automatic'],['manual','Manual']],c.trans||'')}</select></div>
+  ${w.length?`<p class="c-warn">Not a close match: ${esc(w.join(', '))}. Find a closer advert if you can.</p>`:''}</div>`;}
 function valBoxHTML(){
   const r=valuation();
   if(!r)return '<p class="hint">Add at least one advert for the same model to get a value. Three to five adverts give a reliable figure.</p>';
   const cl=r.conf==='High'?'ok':r.conf==='Medium'?'att':'fail';
+  const parts=[`less ${r.disc}% from asking to selling price`];
+  if(r.cond)parts.push(`${r.cond}% for condition (${VERDICTS[r.verdict].label})`);
+  if(r.hist[2])parts.push(`${r.hist[2]}% for ${r.hist[1].toLowerCase()}`);
+  r.extras.forEach(x=>parts.push(`${x[2]>0?'+':''}${x[2]}% ${x[1].toLowerCase()}`));
+  if(r.repairs)parts.push(`less ${money(r.repairs)} of repairs`);
   return `<div class="val-res" style="background:#F5F7F8;border-radius:8px;padding:10px 12px;margin-top:10px">
     <p style="margin:0">Market value: <b style="font-size:1.25rem">${money(r.market)}</b> <span class="pill ${cl}">${r.conf} confidence, ${r.n} advert${r.n===1?'':'s'}</span></p>
     <p class="hint" style="margin:4px 0 0">Range ${money(r.low)} to ${money(r.high)} · Forced-sale value ${money(round10k(r.market*r.fsvPct/100))} (${r.fsvPct}%)</p>
-    <p class="hint" style="margin:4px 0 0">How: adverts adjusted to this car's year and mileage, median taken, less ${r.disc}% from asking to selling price${r.cond?`, ${r.cond}% for condition (${VERDICTS[r.verdict].label})`:''}${r.repairs?`, less ${money(r.repairs)} of repairs`:''}.</p>
+    <p class="hint" style="margin:4px 0 0">How: adverts adjusted to this ${esc(r.segLabel.toLowerCase())} car's year and mileage, median taken, ${esc(parts.join(', '))}.</p>
     ${r.overridden?`<p style="margin:6px 0 0"><b>Your final value: ${money(r.final)}</b></p>`:''}</div>`;
 }
 function viewValuation(){
-  const v=cur.val;
+  const v=cur.val;const sh=suggestHist(cur);
   return `<section class="panel"><h2>Valuation</h2>
     <p class="hint" style="margin-top:0">What is this car worth? Find 3 to 5 adverts for the same make and model, as close in year as you can, and enter them below.</p>
-    ${select('Valuation for','val.purpose',v.purpose,VAL_PURPOSES.map(x=>[x,x]))}
+    <div class="grid">${select('Valuation for','val.purpose',v.purpose,VAL_PURPOSES.map(x=>[x,x]))}${select('This car is','val.seg',v.seg||'local',SEGS)}</div>
     <div id="valLinks">${searchLinks()}</div>
+    <div id="bookBox">${bookBtn()}</div>
     <div id="comps">${v.comps.map(compRow).join('')}</div>
     <p style="margin-top:10px"><button type="button" class="btn-sm" data-add-comp>Add an advert</button></p>
+    <h3>What changes the value</h3>
+    <div class="grid">
+      ${select('Accident and paint history','val.hist',v.hist||sh,HIST.map(x=>[x[0],`${x[1]} (${x[2]?x[2]+'%':'0%'})`]))}
+      ${select('How fast this model sells','val.demand',v.demand||'high',DEMAND.map(x=>[x[0],`${x[1]}`]))}
+    </div>
+    ${!v.hist&&sh!=='none'?`<p class="hint">Suggested from your damage map and auction sheet.</p>`:''}
+    <div class="extras" style="display:grid;gap:2px;margin-top:8px">${EXTRAS.map(x=>`<label class="check" style="min-height:36px"><input type="checkbox" data-val-extra="${x[0]}"${(v.extras||{})[x[0]]?' checked':''}> ${esc(x[1])} <span class="hint" style="margin:0">(${x[2]>0?'+':''}${x[2]}%)</span></label>`).join('')}</div>
     <div class="grid" style="margin-top:10px">
+      <div class="f"><label for="f-val-segAdj">Fresh import premium over locally used (%)</label><input id="f-val-segAdj" data-f="val.segAdj" type="number" inputmode="numeric" value="${esc(v.segAdj)}"></div>
       <div class="f"><label for="f-val-disc">Asking to selling price cut (%)</label><input id="f-val-disc" data-f="val.disc" type="number" inputmode="numeric" value="${esc(v.disc)}"></div>
-      <div class="f"><label for="f-val-fsv">Forced-sale value (% of market)</label><input id="f-val-fsv" data-f="val.fsv" type="number" inputmode="numeric" value="${esc(v.fsv)}"></div>
+      <div class="f"><label for="f-val-fsv">Forced-sale value (% of market, blank = by demand)</label><input id="f-val-fsv" data-f="val.fsv" type="number" inputmode="numeric" value="${esc(v.fsv)}"></div>
     </div>
     <div id="valBox">${valBoxHTML()}</div>
     <div class="grid" style="margin-top:10px">
       <div class="f"><label for="f-val-override">Your final value (optional)</label><input id="f-val-override" data-f="val.override" type="number" inputmode="numeric" value="${esc(v.override)}" placeholder="Leave blank to use the market value"></div>
-      ${field('Reason, if you changed it','val.reason',v.reason,{ph:'e.g. rare colour, new tyres, full service history'})}
-    </div></section>`;
+      ${field('Reason, if you changed it','val.reason',v.reason,{ph:'e.g. rare colour, very clean interior'})}
+    </div>
+    <p class="hint">Adverts you enter are saved on this phone by make and model, so the next valuation of the same model starts with them.</p></section>`;
+}
+function valMethod(r,v){
+  const parts=[`reduced by ${r.disc}% from asking to likely selling price`];
+  if(r.cond)parts.push(`adjusted ${r.cond}% for condition`);
+  if(r.hist[2])parts.push(`${r.hist[2]}% for ${r.hist[1].toLowerCase()}`);
+  r.extras.forEach(x=>parts.push(`${x[2]>0?'+':''}${x[2]}% for ${x[1].toLowerCase()}`));
+  if(r.repairs)parts.push(`less ${money(r.repairs)} of repairs found in the inspection`);
+  return `Comparable adverts adjusted to this vehicle's year, mileage and import status (${r.segLabel.toLowerCase()}), ${parts.join(', ')}.${r.overridden&&v.reason?` Final value set by the valuer: ${esc(v.reason)}.`:''} Forced-sale value is ${r.fsvPct}% of market value.`;
 }
 function valReportHTML(){
   const r=valuation();if(!r)return '';const v=cur.val;
   const dl=(k,val)=>val?`<div><dt>${k}</dt><dd>${esc(val)}</dd></div>`:'';
   const comps=v.comps.filter(c=>num(c.price)>0);
-  return `<h3>Valuation</h3><dl class="r-dl">${dl('Purpose',v.purpose)}<div class="r-offer"><dt>Market value</dt><dd>${money(r.final)}</dd></div>${dl('Forced-sale value',money(r.forced))}${r.overridden?'':dl('Likely range',`${money(r.low)} to ${money(r.high)}`)}${dl('Confidence',`${r.conf} (${r.n} comparable advert${r.n===1?'':'s'})`)}</dl>
-    ${comps.length?`<table class="r-table" style="margin-top:8px"><thead><tr><th>Comparable</th><th>Year</th><th class="num">Mileage</th><th class="num">Asking</th></tr></thead><tbody>${comps.map(c=>`<tr><td>${esc(c.src||'Advert')}</td><td>${esc(c.year||'')}</td><td class="num">${num(c.km)?num(c.km).toLocaleString('en-KE')+' km':''}</td><td class="num">${money(c.price)}</td></tr>`).join('')}</tbody></table>`:''}
-    <p class="r-notes" style="margin-top:6px">Method: comparable adverts adjusted to this vehicle's year and mileage, reduced by ${r.disc}% from asking to likely selling price${r.cond?`, adjusted ${r.cond}% for condition`:''}${r.repairs?`, less ${money(r.repairs)} of repairs found in this inspection`:''}.${r.overridden&&v.reason?` Final value set by the inspector: ${esc(v.reason)}.`:''} Forced-sale value is ${r.fsvPct}% of market value. This is an independent opinion of value on the inspection date, not an insurer- or bank-panel valuation.</p>`;
+  return `<h3>Valuation</h3><dl class="r-dl">${dl('Purpose',v.purpose)}${dl('Import status',r.segLabel)}<div class="r-offer"><dt>Market value</dt><dd>${money(r.final)}</dd></div>${dl('Forced-sale value',money(r.forced))}${r.overridden?'':dl('Likely range',`${money(r.low)} to ${money(r.high)}`)}${dl('Confidence',`${r.conf} (${r.n} comparable advert${r.n===1?'':'s'})`)}</dl>
+    ${comps.length?`<table class="r-table" style="margin-top:8px"><thead><tr><th>Comparable</th><th>Year</th><th class="num">Mileage</th><th class="num">Asking</th></tr></thead><tbody>${comps.map(c=>`<tr><td>${esc(c.src||'Advert')}${(c.seg||r.seg)!==r.seg?` <small>(${esc(labelOf(SEGS,c.seg).toLowerCase())})</small>`:''}</td><td>${esc(c.year||'')}</td><td class="num">${num(c.km)?num(c.km).toLocaleString('en-KE')+' km':''}</td><td class="num">${money(c.price)}</td></tr>`).join('')}</tbody></table>`:''}
+    <p class="r-notes" style="margin-top:6px">Method: ${valMethod(r,v)} This is an independent opinion of value on the inspection date, not an insurer- or bank-panel valuation.</p>`;
+}
+/* One-page valuation certificate */
+function certHTML(){
+  const r=valuation(),v=cur.val,veh=cur.vehicle,j=cur.job,S=settings;
+  const dl=(k,val)=>val?`<div><dt>${k}</dt><dd>${esc(val)}</dd></div>`:'';
+  const d=j.date?new Date(j.date+'T00:00:00'):new Date();const until=new Date(d);until.setDate(until.getDate()+30);
+  return `<article class="report cert" id="report">
+    <header class="r-head">
+      <div class="r-biz">${S.logo?`<img class="r-logo" src="${S.logo}" alt="">`:''}<p class="r-bizname">${esc(S.business||'')}</p>${[S.phone,S.email,S.location].filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')}</div>
+      <div class="r-meta"><p class="r-title">Vehicle valuation certificate</p><p>${esc(cur.ref)}-V</p><p>${esc(fmtDate(j.date))}</p></div>
+    </header>
+    <div class="r-car"><span class="plate${veh.reg?'':' none'}">${esc(veh.reg||'No plate')}</span><p class="r-carname">${esc(carName()||'Vehicle')}</p></div>
+    <dl class="r-dl">${dl('Chassis number',veh.vin)}${dl('Engine number',veh.engineNo)}${dl('Mileage',veh.mileage?`${Number(veh.mileage).toLocaleString('en-KE')} ${veh.unit==='mi'?'miles':'km'}`:'')}${dl('Engine size',veh.cc?veh.cc+' cc':'')}${dl('Fuel',labelOf(FUELS,veh.fuel))}${dl('Gearbox',labelOf(TRANS,veh.transmission))}${dl('Colour',veh.colour)}${dl('Import status',r.segLabel)}${dl('Requested by',j.customer)}${dl('Purpose',v.purpose)}</dl>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0">
+      <div style="border:3px solid var(--ink);border-radius:10px;padding:14px;text-align:center"><p style="margin:0;font-weight:600;color:var(--muted)">Market value</p><p style="margin:4px 0 0;font:700 2rem/1.1 'Barlow Condensed',sans-serif">${money(r.final)}</p></div>
+      <div style="border:2px solid var(--line);border-radius:10px;padding:14px;text-align:center"><p style="margin:0;font-weight:600;color:var(--muted)">Forced-sale value</p><p style="margin:4px 0 0;font:700 2rem/1.1 'Barlow Condensed',sans-serif">${money(r.forced)}</p></div>
+    </div>
+    <p class="r-notes"><b>Condition:</b> ${r.verdict?esc(VERDICTS[r.verdict].label):'Not rated'}${r.repairs?`, with ${money(r.repairs)} of repairs needed`:''}. <b>History:</b> ${esc(r.hist[1])}.</p>
+    <p class="r-notes"><b>Method:</b> ${valMethod(r,v)} Based on ${r.n} comparable advert${r.n===1?'':'s'} (${r.conf.toLowerCase()} confidence).</p>
+    <p class="r-notes"><b>Declaration:</b> This valuation is an independent opinion of the vehicle's value on the date of inspection, based on its condition as seen and on the market at that time. ${esc(S.business||'The valuer')} has no interest in the sale or financing of this vehicle. It is not an insurer- or bank-panel valuation. Valid for 30 days, until ${esc(fmtDate(isoDate(until)))}.</p>
+    <div class="sign"><div>${S.inspSign?`<img class="sig-img" src="${S.inspSign}" alt="Valuer signature">`:''}<span class="sig-line">Valuer: ${esc(j.inspector)}</span></div><div><span class="sig-line" style="margin-top:52px">Stamp</span></div></div>
+    <p class="r-foot">${esc(S.footer)}</p>
+  </article>`;
 }
 function priceAdvice(i){
   const a=num(i.price&&i.price.asking);if(!a)return null;
   const vr=valuation(i);const rep=totalCost(i),val=num(i.price.value)||(vr?vr.final:0);
   return {asking:a,repairs:rep,offer:Math.max(0,Math.round(Math.min(a-rep,val&&!num(i.price.value)?val:a-rep)/1000)*1000),value:val,diff:val?Math.round(100*(a-val)/val):null};
 }
-function refreshVal(){const vb=$('#valBox');if(vb)vb.innerHTML=valBoxHTML();const pb=$('#priceBox');if(pb)pb.innerHTML=priceAdviceHTML();}
+function refreshVal(){try{saveToBook();}catch(e){}const vb=$('#valBox');if(vb)vb.innerHTML=valBoxHTML();const pb=$('#priceBox');if(pb)pb.innerHTML=priceAdviceHTML();}
 function priceAdviceHTML(){
   const pa=priceAdvice(cur);if(!pa)return '<p class="hint">Enter the asking price to get a suggested offer.</p>';
   const avoid=verdictOf(cur)==='avoid';
@@ -1346,6 +1429,7 @@ function viewFindings(){
 
 /* ---------- Report ---------- */
 function reportHTML(){
+  if(cur.reportView==='cert'&&valuation())return certHTML();
   const t=tally(cur),v=verdictOf(cur,t),V=v&&VERDICTS[v],veh=cur.vehicle,j=cur.job,S=settings;
   const pre=j.purpose===PURPOSES[0];
   const rated=t.ok+t.att+t.fail;
@@ -1399,6 +1483,7 @@ function viewReport(){
     <button type="button" class="btn-sm" data-wa>WhatsApp text summary</button>
     <button type="button" class="btn-sm" data-copy>Copy summary</button>
     <label class="check"><input type="checkbox" data-report-all${cur.reportAll?' checked':''}> Show every check</label>
+    ${valuation()?`<label class="check"><input type="checkbox" data-cert${cur.reportView==='cert'?' checked':''}> Valuation certificate only (one page)</label>`:''}
   </div>
   <section class="panel no-print"><h2>Customer signature</h2><p class="hint" style="margin-top:0">Ask the customer to sign with a finger. It appears on the report.</p>${sigPad('cust',cur.custSign)}</section>
   <div id="reportWrap">${reportHTML()}</div>`;
@@ -1527,7 +1612,7 @@ function loadPdfLib(){
   if(!pdfLibP)pdfLibP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=PDF_LIB;sc.onload=()=>res();sc.onerror=()=>{pdfLibP=null;sc.remove();rej(new Error('load'));};document.head.appendChild(sc);});
   return pdfLibP;
 }
-function pdfName(){return `${cur.ref}${cur.vehicle.reg?' '+cur.vehicle.reg:''}.pdf`.replace(/[^\p{L}\p{N} ._-]/gu,'');}
+function pdfName(){return `${cur.reportView==='cert'&&valuation()?'Valuation ':''}${cur.ref}${cur.vehicle.reg?' '+cur.vehicle.reg:''}.pdf`.replace(/[^\p{L}\p{N} ._-]/gu,'');}
 async function makePdf(){
   await loadPdfLib();
   const el=$('#report');el.classList.add('as-pdf');
@@ -1544,7 +1629,7 @@ async function sharePdf(btn){
   const label=btn.textContent;btn.disabled=true;
   try{
     await saveNow();
-    const key=cur.id+':'+cur.updatedAt+':'+cur.reportAll;
+    const key=cur.id+':'+cur.updatedAt+':'+cur.reportAll+':'+cur.reportView;
     if(!pdfCache||pdfCache.key!==key){btn.textContent='Making the PDF…';pdfCache={key,file:await makePdf()};}
     const file=pdfCache.file;
     if(navigator.canShare&&navigator.canShare({files:[file]})){
@@ -1685,6 +1770,7 @@ app.addEventListener('click',async e=>{
   }
   if(b.hasAttribute('data-add-after')){cur.after.extra.push({text:''});touch();$('#afterExtra').innerHTML=cur.after.extra.map(afterExtraHTML).join('');const tas=$('#afterExtra').querySelectorAll('textarea');if(tas.length)tas[tas.length-1].focus();return;}
   if(b.dataset.delAfter!=null){cur.after.extra.splice(+b.dataset.delAfter,1);touch();$('#afterExtra').innerHTML=cur.after.extra.map(afterExtraHTML).join('');return;}
+  if(b.hasAttribute('data-use-book')){bookFor(cur.vehicle).slice(0,6).forEach(x=>cur.val.comps.push({src:x.src,year:x.year,km:x.km,price:x.price,seg:x.seg,cc:x.cc,trans:x.trans,seen:x.seen}));touch();$('#comps').innerHTML=cur.val.comps.map(compRow).join('');$('#bookBox').innerHTML=bookBtn();refreshVal();return;}
   if(b.hasAttribute('data-add-comp')){const v=cur.vehicle;cur.val.comps.push({src:'',year:v.year||'',km:'',price:''});touch();$('#comps').innerHTML=cur.val.comps.map(compRow).join('');const ins=$('#comps').querySelectorAll('[data-ck="src"]');if(ins.length)ins[ins.length-1].focus();return;}
   if(b.dataset.delComp!=null){cur.val.comps.splice(+b.dataset.delComp,1);touch();$('#comps').innerHTML=cur.val.comps.map(compRow).join('');refreshVal();return;}
   if(b.hasAttribute('data-add-xrec')){cur.extraRecs.push({text:'',priority:'soon',cost:''});touch();$('#xrecs').innerHTML=cur.extraRecs.map(xrecCard).join('');const tas=$('#xrecs').querySelectorAll('textarea');if(tas.length)tas[tas.length-1].focus();return;}
@@ -1734,7 +1820,7 @@ app.addEventListener('input',e=>{
     return;
   }
   if(t.dataset.rec){const rec=cur.recs[t.dataset.rec]||(cur.recs[t.dataset.rec]={});rec[t.dataset.rk]=t.value;touch();if(t.dataset.rk==='priority'){const al=$('#afterList');if(al)al.innerHTML=afterHTML();}if(t.dataset.rk==='cost'){$('#totalCost').textContent=money(totalCost());refreshVal();}return;}
-  if(t.dataset.comp!=null){const c=cur.val.comps[+t.dataset.comp];if(c){c[t.dataset.ck]=t.value;touch();refreshVal();}return;}
+  if(t.dataset.comp!=null){const n=+t.dataset.comp;const c=cur.val.comps[n];if(c){c[t.dataset.ck]=t.value;touch();refreshVal();const row=t.closest('.comp');if(row){const w=compWarn(c,cur);let el=row.querySelector('.c-warn');if(w.length){if(!el){el=document.createElement('p');el.className='c-warn';row.appendChild(el);}el.textContent=`Not a close match: ${w.join(', ')}. Find a closer advert if you can.`;}else if(el)el.remove();}}return;}
   if(t.dataset.afterX!=null){const x=cur.after.extra[+t.dataset.afterX];if(x){x.text=t.value;touch();}return;}
   if(t.dataset.xrec!=null){const x=cur.extraRecs[+t.dataset.xrec];if(x){x[t.dataset.rk]=t.value;touch();if(t.dataset.rk==='cost'){$('#totalCost').textContent=money(totalCost());refreshVal();}}return;}
   if(t.dataset.s){settings[t.dataset.s]=t.value;saveSettings();if(t.dataset.s==='business')updateBrand();return;}
@@ -1744,6 +1830,8 @@ app.addEventListener('change',async e=>{
   const t=e.target;
   if(t.dataset.after){if(t.checked)delete cur.after.off[t.dataset.after];else cur.after.off[t.dataset.after]=true;touch();return;}
   if(t.hasAttribute('data-report-all')){cur.reportAll=t.checked;touch();$('#reportWrap').innerHTML=reportHTML();return;}
+  if(t.hasAttribute('data-cert')){cur.reportView=t.checked?'cert':'';touch();$('#reportWrap').innerHTML=reportHTML();return;}
+  if(t.dataset.valExtra){cur.val.extras[t.dataset.valExtra]=t.checked;touch();refreshVal();return;}
   if(t.dataset.shot){
     const f=t.files[0];if(!f)return;const key=t.dataset.shot;
     try{cur.shots[key]=await compress(f);touch();}catch(err){toast('That photo could not be read. Use JPG or PNG.');}
